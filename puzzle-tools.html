@@ -1,0 +1,2128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimizer Tools</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #f0f2f5;
+    --border: #e1e4e9;
+    --border-strong: #c9ced6;
+    --text: #1b1f24;
+    --muted: #5f6670;
+    --accent: #3a5ccc;
+    --accent-hover: #3150b8;
+    --accent-text: #ffffff;
+    --accent-soft: #e8edfc;
+    --ok: #17804d;   --ok-soft: #dff3e7;
+    --warn: #8f5500; --warn-soft: #fdf1d6;
+    --err: #c62a2f;  --err-soft: #fde8e9;
+    --info: #3a5ccc; --info-soft: #e8edfc;
+    --empty: #e7eaee;
+    --empty-line: #cfd5dd;
+    --ring: #1b1f24;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 8px rgba(16, 24, 40, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111317;
+      --surface: #181b20;
+      --surface-2: #20242a;
+      --border: #2c3138;
+      --border-strong: #3d434c;
+      --text: #e8eaed;
+      --muted: #a2a9b3;
+      --accent: #7f9cff;
+      --accent-hover: #98b0ff;
+      --accent-text: #0b1020;
+      --accent-soft: #1e2847;
+      --ok: #62d597;   --ok-soft: #14301f;
+      --warn: #f2b950; --warn-soft: #33270e;
+      --err: #ff8a8e;  --err-soft: #3a1719;
+      --info: #7f9cff; --info-soft: #1e2847;
+      --empty: #262a31;
+      --empty-line: #3a4049;
+      --ring: #ffffff;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+
+  /* ---------- Top navigation ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: stretch; gap: 28px;
+    height: 56px; padding: 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tab {
+    appearance: none; background: none; border: 0; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 14px; white-space: nowrap;
+    color: var(--muted); font-weight: 600;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 6px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 72px; }
+  .tool-head h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; }
+  .lede { margin: 0 0 22px; color: var(--muted); max-width: 78ch; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 14px; }
+
+  /* ---------- Controls ---------- */
+  .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field.full { width: 100%; margin-bottom: 14px; }
+  .spacer { flex: 1 1 auto; }
+  input[type=number], select {
+    height: 36px; padding: 0 10px;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--surface); color: var(--text);
+  }
+  input[type=number] { width: 86px; }
+  select { padding-right: 28px; }
+  .field.full select { width: 100%; }
+  input:focus-visible, select:focus-visible, .btn:focus-visible, .swatch:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .check { display: flex; gap: 9px; align-items: flex-start; margin-bottom: 14px; cursor: pointer; }
+  .check input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--accent); }
+  .check small { display: block; color: var(--muted); font-size: 12px; }
+
+  .btn {
+    height: 36px; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--surface); color: var(--text);
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.block { width: 100%; height: 42px; font-size: 15px; }
+  .btn.small { height: 30px; padding: 0 10px; font-size: 13px; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; }
+
+  /* ---------- Palette ---------- */
+  .palette { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .palette-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .palette-label { font-size: 12px; font-weight: 600; color: var(--muted); width: 58px; flex: none; }
+  .swatch {
+    width: 30px; height: 30px; border: 0; border-radius: 7px; cursor: pointer;
+    font-weight: 700; font-size: 14px;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18);
+  }
+  .swatch:hover { transform: translateY(-1px); }
+  .swatch.erase { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong); box-shadow: none; width: auto; padding: 0 10px; font-size: 13px; }
+
+  /* ---------- Tile colours (one per digit) ---------- */
+  .t0 { background: #e5484d; color: #fff; }
+  .t1 { background: #f76b15; color: #fff; }
+  .t2 { background: #f5c02f; color: #3a2a00; }
+  .t3 { background: #2f9e63; color: #fff; }
+  .t4 { background: #0fa3a3; color: #fff; }
+  .t5 { background: #2a7ff0; color: #fff; }
+  .t6 { background: #7357d9; color: #fff; }
+  .t7 { background: #d6409f; color: #fff; }
+  .t8 { background: #8d6a4f; color: #fff; }
+  .t9 { background: #5d6b7a; color: #fff; }
+
+  /* ---------- Editor board ---------- */
+  .board-wrap { margin-top: 16px; overflow: auto; max-width: 100%; }
+  .board {
+    --cell: 44px;
+    display: inline-grid; gap: 4px; padding: 10px;
+    border-radius: 12px; background: var(--surface-2);
+    outline: none;
+  }
+  .board:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .lbl {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    min-width: 16px; min-height: 16px;
+  }
+  .cell {
+    width: var(--cell); height: var(--cell);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: calc(var(--cell) * .2);
+    font-weight: 700; font-size: calc(var(--cell) * .46);
+    cursor: pointer; user-select: none;
+  }
+  .cell:not(.filled) { background: var(--empty); box-shadow: inset 0 0 0 1px var(--empty-line); }
+  .cell.filled { box-shadow: inset 0 calc(var(--cell) * -.07) 0 rgba(0, 0, 0, .2); }
+  .cell.sel { outline: 3px solid var(--muted); outline-offset: 2px; position: relative; z-index: 1; }
+  .board:focus .cell.sel { outline-color: var(--accent); }
+  .board-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+  .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .stats { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stats b { color: var(--text); font-weight: 600; }
+  kbd {
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+    padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--border-strong); border-bottom-width: 2px;
+    background: var(--surface); color: var(--text);
+  }
+  .adv { margin: 10px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; cursor: pointer; width: fit-content; }
+  .adv input { accent-color: var(--accent); }
+
+  /* ---------- Status ---------- */
+  .status { margin-top: 14px; font-size: 13px; color: var(--muted); display: flex; gap: 9px; align-items: flex-start; min-height: 20px; }
+  .status.err { color: var(--err); }
+  .spin {
+    flex: none; width: 14px; height: 14px; margin-top: 2px;
+    border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .rules ol { margin: 6px 0 0; padding-left: 18px; }
+  .rules li { margin: 3px 0; }
+
+  /* ---------- Solution ---------- */
+  .solution { margin-top: 20px; }
+  .sol-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .sol-head h2 { margin: 0; }
+  .sol-title { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.err { background: var(--err-soft); color: var(--err); }
+  .badge.info { background: var(--info-soft); color: var(--info); }
+  .sol-text { margin: 10px 0 0; color: var(--muted); max-width: 90ch; }
+  .note { margin: 8px 0 0; font-size: 13px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+  .note.stale { background: var(--warn-soft); color: var(--warn); }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 200px), 1fr));
+    gap: 12px; margin-top: 18px;
+  }
+  .step {
+    border: 1px solid var(--border); border-radius: 11px; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px; background: var(--surface);
+  }
+  .step-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .step-n { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+  .step-gain { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .step-desc { font-size: 13px; }
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px;
+    font-weight: 700; font-size: 12px; vertical-align: -4px;
+  }
+  .mini { display: grid; gap: 2px; align-self: center; }
+  .m {
+    width: var(--m); height: var(--m); border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: calc(var(--m) * .56); line-height: 1;
+  }
+  .m.e { background: var(--empty); }
+  .m.dim { opacity: .22; }
+  .m.hit { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .8); }
+  .m.tap { outline: 2px solid var(--ring); outline-offset: 1px; position: relative; z-index: 1; }
+  .step.done { align-items: center; justify-content: center; text-align: center; background: var(--ok-soft); border-color: transparent; color: var(--ok); min-height: 120px; }
+  .step.done strong { font-size: 16px; }
+
+  /* ---------- Target Optimizer ---------- */
+  .layout-t { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+  .layout-t > .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .sticky { position: sticky; top: 76px; }
+  @media (max-width: 980px) {
+    .layout-t { grid-template-columns: minmax(0, 1fr); }
+    .sticky { position: static; }
+  }
+  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+  @media (max-width: 640px) { .settings { grid-template-columns: minmax(0, 1fr); } }
+  .settings .field { gap: 6px; }
+  .field .sub { font-weight: 400; color: var(--muted); }
+  .target-input {
+    height: 42px; width: 100%; padding: 0 12px;
+    border: 1px solid var(--border-strong); border-radius: 9px;
+    background: var(--surface); color: var(--text);
+    font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums;
+  }
+  .target-input:focus-visible, .cell-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .invalid { border-color: var(--err) !important; }
+  .echo { font-size: 12px; font-weight: 500; color: var(--muted); min-height: 18px; font-variant-numeric: tabular-nums; }
+  .echo.err { color: var(--err); }
+
+  .seg {
+    display: inline-flex; align-items: stretch; width: fit-content; max-width: 100%;
+    border: 1px solid var(--border-strong); border-radius: 9px; overflow: hidden;
+    background: var(--surface);
+  }
+  .seg > * + * { border-left: 1px solid var(--border-strong); }
+  .seg button {
+    appearance: none; border: 0; background: none; cursor: pointer;
+    height: 36px; padding: 0 14px; font-weight: 650; color: var(--muted);
+  }
+  .seg button:hover { color: var(--text); background: var(--surface-2); }
+  .seg button.on, .seg .custom.on { background: var(--accent-soft); color: var(--accent); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .seg .custom { display: flex; align-items: center; gap: 2px; padding: 0 10px 0 4px; color: var(--muted); font-weight: 650; }
+  .seg .custom input {
+    width: 76px; height: 28px; border: 0; background: transparent; color: var(--text);
+    text-align: right; font-weight: 650; padding: 0 4px; border-radius: 6px;
+  }
+  .seg .custom input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+  .seg .custom input::placeholder { color: var(--muted); font-weight: 500; }
+  .formula {
+    margin: 18px 0 0; padding: 10px 12px; border-radius: 9px;
+    background: var(--surface-2); color: var(--muted); font-size: 13px;
+  }
+  .formula b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  .card-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; }
+  .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table.items { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 560px; }
+  .items th {
+    font-size: 12px; font-weight: 650; color: var(--muted); text-align: right;
+    padding: 0 8px 8px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .items td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .items th.c, .items td.c { text-align: center; }
+  .items tbody tr.zero td.calc { color: var(--muted); }
+  .items tfoot td { border-bottom: 0; padding-top: 12px; color: var(--muted); }
+  .items tfoot b { color: var(--text); }
+  .cell-input {
+    height: 34px; padding: 0 10px; text-align: right;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums;
+  }
+  .cell-input.val { width: 140px; font-weight: 650; }
+  .cell-input.qty { width: 90px; }
+  .icon-btn {
+    appearance: none; border: 0; background: none; cursor: pointer;
+    width: 30px; height: 30px; border-radius: 7px; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { background: var(--err-soft); color: var(--err); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; vertical-align: middle; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong); transition: background .15s; }
+  .switch span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s;
+  }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .res-head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .res-head h2 { margin: 0; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .tile span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tile b { display: block; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.3; }
+  .tile small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tile.good b { color: var(--ok); }
+  .tile.bad b { color: var(--err); }
+  .plan-title { margin: 18px 0 8px; font-size: 12px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .plan { list-style: none; margin: 0; padding: 0; }
+  .plan li {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: baseline;
+    padding: 9px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums;
+  }
+  .plan li:last-child { border-bottom: 0; }
+  .plan .n { font-weight: 750; font-size: 16px; color: var(--accent); min-width: 44px; }
+  .plan .v { font-weight: 650; }
+  .plan .sub2 { grid-column: 2 / 4; font-size: 12px; color: var(--muted); }
+  .plan .t { font-weight: 650; text-align: right; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); margin-left: 4px; vertical-align: 1px; }
+  .res-empty { color: var(--muted); margin: 0; }
+  .res-note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+  .calc-flag { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+  @media (max-width: 600px) {
+    .topbar { padding: 0 16px; gap: 16px; }
+    .brand span { display: none; }
+    main { padding: 20px 16px 56px; }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <rect x="1" y="1" width="9" height="9" rx="2.5" fill="#e5484d"/>
+      <rect x="12" y="1" width="9" height="9" rx="2.5" fill="#2a7ff0"/>
+      <rect x="1" y="12" width="9" height="9" rx="2.5" fill="#f5c02f"/>
+      <rect x="12" y="12" width="9" height="9" rx="2.5" fill="#2f9e63"/>
+    </svg>
+    <span>Optimizer Tools</span>
+  </div>
+  <!-- To add a tool: add a .tab button with a data-tool id, and a <section class="tool"> with the same data-tool id. -->
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab active" role="tab" aria-selected="true" data-tool="tile-clear">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+        <rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1" opacity=".45"/><rect x="11" y="1" width="4" height="4" rx="1" opacity=".45"/>
+        <rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1" opacity=".45"/>
+        <rect x="1" y="11" width="4" height="4" rx="1" opacity=".45"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/>
+      </svg>
+      Tile Clear Solver
+    </button>
+    <button class="tab" role="tab" aria-selected="false" data-tool="target">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.4"/><circle cx="8" cy="8" r=".9" fill="currentColor"/>
+      </svg>
+      Target Optimizer
+    </button>
+  </nav>
+</header>
+
+<main>
+  <!-- ====================== Tool 1: Tile Clear Solver ====================== -->
+  <section class="tool" data-tool="tile-clear" role="tabpanel">
+    <div class="tool-head">
+      <h1>Tile Clear Solver</h1>
+      <p class="lede">Draw a board of numbers or letters, then let the solver find the fewest taps that clear it. Tapping a tile removes it together with every identical tile connected to it, and the tiles above fall down to fill the gap.</p>
+    </div>
+
+    <div class="layout">
+      <!-- Editor -->
+      <div class="card">
+        <div class="controls">
+          <label class="field">X (columns)
+            <input id="inCols" type="number" min="1" max="30" value="6">
+          </label>
+          <label class="field">Y (rows)
+            <input id="inRows" type="number" min="1" max="30" value="6">
+          </label>
+          <button id="btnNew" class="btn primary" type="button">New board</button>
+          <div class="spacer"></div>
+          <label class="field">Random colours
+            <select id="selRandColors">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+          <button id="btnRandom" class="btn" type="button">Random fill</button>
+          <button id="btnClear" class="btn" type="button">Clear all</button>
+        </div>
+
+        <div class="palette" id="palette"></div>
+
+        <div class="board-wrap" id="boardWrap">
+          <div id="board" class="board" tabindex="0" aria-label="Puzzle board editor"></div>
+        </div>
+
+        <div class="board-foot">
+          <p class="hint">Click a cell and type <kbd>0</kbd>–<kbd>9</kbd> or <kbd>A</kbd>–<kbd>Z</kbd>. <kbd>Esc</kbd> or <kbd>Backspace</kbd> clears it. Arrow keys move. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.</p>
+          <div class="stats" id="boardStats"></div>
+        </div>
+        <label class="adv"><input type="checkbox" id="chkAdvance" checked> Jump to the next cell after typing a number</label>
+      </div>
+
+      <!-- Solver -->
+      <div class="card">
+        <h2>Solve</h2>
+        <label class="field full">Minimum group size to tap
+          <select id="selMinGroup">
+            <option value="1" selected>1 — a single tile can be tapped</option>
+            <option value="2">2 — needs at least 2 connected</option>
+            <option value="3">3 — needs at least 3 connected</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="chkShift">
+          <span>Slide columns left when a column empties<small>Leave off if empty columns just stay empty.</small></span>
+        </label>
+        <label class="field full">Search effort
+          <select id="selEffort">
+            <option value="quick">Quick — up to 250k positions</option>
+            <option value="standard" selected>Standard — up to 1M positions</option>
+            <option value="thorough">Thorough — up to 3M positions</option>
+          </select>
+        </label>
+        <div class="row">
+          <button id="btnSolve" class="btn primary block" type="button">Solve</button>
+          <button id="btnStop" class="btn block" type="button" hidden>Stop</button>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <div class="rules">
+          <strong style="color:var(--text)">How it works</strong>
+          <ol>
+            <li>Tiles connect up, down, left and right (not diagonally).</li>
+            <li>Tiles above a removed group fall straight down.</li>
+            <li>Empty cells with tiles above them are treated as gaps, so those tiles drop first.</li>
+            <li>The solver proves the minimum when it can; on very large boards it reports the best sequence found and how close it is.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solution -->
+    <section id="solution" class="card solution" hidden>
+      <div class="sol-head">
+        <div class="sol-title">
+          <h2>Solution</h2>
+          <span id="solBadge" class="badge"></span>
+        </div>
+        <button id="btnCopy" class="btn small" type="button">Copy steps</button>
+      </div>
+      <p id="solText" class="sol-text"></p>
+      <div id="solNotes"></div>
+      <div id="steps" class="steps"></div>
+    </section>
+  </section>
+
+  <!-- ====================== Tool 2: Target Optimizer ====================== -->
+  <section class="tool" data-tool="target" role="tabpanel" hidden>
+    <div class="tool-head">
+      <h1>Target Optimizer</h1>
+      <p class="lede">Enter a target value and how many of each item you have. The optimizer picks the combination that reaches the target while wasting as little value as possible above it, then uses as few items as possible.</p>
+    </div>
+
+    <div class="layout-t">
+      <div class="stack">
+        <div class="card">
+          <div class="settings">
+            <label class="field">Target value
+              <input id="tgTarget" class="target-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 25,000,000 or 25m">
+              <span id="tgTargetEcho" class="echo">You can type 1.5m, 250k or 2b.</span>
+            </label>
+            <div class="field">
+              <span>Optimize for</span>
+              <div class="seg" id="tgPriority" role="group" aria-label="Optimize for">
+                <button type="button" data-v="waste">Least waste</button>
+                <button type="button" data-v="count">Fewest items</button>
+              </div>
+              <span class="echo" id="tgPriorityEcho"></span>
+            </div>
+            <div class="field">
+              <span>Global bonus <span class="sub">· every item</span></span>
+              <div class="seg" id="tgGlobal" role="group" aria-label="Global bonus">
+                <button type="button" data-v="0">0%</button>
+                <button type="button" data-v="13">13%</button>
+                <label class="custom"><input type="text" inputmode="decimal" placeholder="Custom" aria-label="Custom global bonus percent">%</label>
+              </div>
+            </div>
+            <div class="field">
+              <span>Boost <span class="sub">· only items with Boost on</span></span>
+              <div class="seg" id="tgBoost" role="group" aria-label="Boost">
+                <button type="button" data-v="0">0%</button>
+                <button type="button" data-v="50">50%</button>
+                <label class="custom"><input type="text" inputmode="decimal" placeholder="Custom" aria-label="Custom boost percent">%</label>
+              </div>
+            </div>
+          </div>
+          <p class="formula" id="tgFormula"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Items</h2>
+            <div class="row">
+              <button id="tgAdd" class="btn small" type="button">+ Add item</button>
+              <button id="tgReset" class="btn small" type="button">Reset to defaults</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="items">
+              <thead>
+                <tr>
+                  <th>Value ↓</th>
+                  <th>Quantity</th>
+                  <th class="c">Boost</th>
+                  <th>Counts as</th>
+                  <th>Available</th>
+                  <th class="c"><span class="sr-only">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="tgBody"></tbody>
+              <tfoot>
+                <tr><td colspan="4">Total available</td><td><b id="tgTotal">0</b></td><td></td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card sticky" aria-live="polite">
+        <div id="tgResult"></div>
+        <div id="tgBusy" class="calc-flag" hidden><span class="spin" aria-hidden="true"></span><span id="tgBusyText">Calculating…</span></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   Solver engine. Runs inside a Web Worker (and on the page for replay).
+   Board layout: Uint8Array, index = col * H + rowFromBottom,
+   0 = empty, 1..36 = symbol 0-9, A-Z. Columns are always kept "settled"
+   (tiles packed at the bottom).
+   ===================================================================== */
+function TileEngine() {
+  const INF = 1e9;
+
+  function create(W, H, minGroup, shift) {
+    const N = W * H;
+    const seen = new Int32Array(N);
+    const stack = new Int32Array(N);
+    const pack = new Uint16Array(Math.ceil(N / 2));
+    const colMask = new Int32Array(37);
+    const counts = new Int32Array(37);
+    let stamp = 0;
+    let lastTiles = 0;
+
+    // Gravity (and optional left-shift of empty columns).
+    function settle(b) {
+      for (let c = 0; c < W; c++) {
+        const base = c * H, end = base + H;
+        let w = base;
+        for (let i = base; i < end; i++) { const v = b[i]; if (v) b[w++] = v; }
+        while (w < end) b[w++] = 0;
+      }
+      if (shift) {
+        let wc = 0;
+        for (let c = 0; c < W; c++) {
+          if (!b[c * H]) continue;
+          if (wc !== c) {
+            const s = c * H, d = wc * H;
+            for (let r = 0; r < H; r++) { b[d + r] = b[s + r]; b[s + r] = 0; }
+          }
+          wc++;
+        }
+      }
+      return b;
+    }
+
+    function isEmpty(b) {
+      for (let c = 0; c < W; c++) if (b[c * H]) return false;
+      return true;
+    }
+
+    // Flood fill from `start` using the current stamp. Returns group size.
+    function fill(b, start, cells) {
+      const v = b[start];
+      let sp = 0, n = 1;
+      seen[start] = stamp; stack[sp++] = start;
+      if (cells) cells.push(start);
+      while (sp) {
+        const j = stack[--sp];
+        const c = (j / H) | 0, r = j - c * H;
+        let k;
+        if (r > 0)     { k = j - 1; if (b[k] === v && seen[k] !== stamp) { seen[k] = stamp; stack[sp++] = k; n++; if (cells) cells.push(k); } }
+        if (r < H - 1) { k = j + 1; if (b[k] === v && seen[k] !== stamp) { seen[k] = stamp; stack[sp++] = k; n++; if (cells) cells.push(k); } }
+        if (c > 0)     { k = j - H; if (b[k] === v && seen[k] !== stamp) { seen[k] = stamp; stack[sp++] = k; n++; if (cells) cells.push(k); } }
+        if (c < W - 1) { k = j + H; if (b[k] === v && seen[k] !== stamp) { seen[k] = stamp; stack[sp++] = k; n++; if (cells) cells.push(k); } }
+      }
+      return n;
+    }
+
+    function flood(b, start) {
+      stamp++;
+      const cells = [];
+      if (b[start]) fill(b, start, cells);
+      return cells;
+    }
+
+    // All tappable groups (each is an array of cell indices).
+    function groups(b) {
+      stamp++;
+      const out = [];
+      for (let c = 0; c < W; c++) {
+        const base = c * H;
+        for (let r = 0; r < H; r++) {
+          const i = base + r;
+          if (!b[i]) break;
+          if (seen[i] === stamp) continue;
+          const cells = [];
+          fill(b, i, cells);
+          if (cells.length >= minGroup) out.push(cells);
+        }
+      }
+      return out;
+    }
+
+    function countGroups(b) {
+      stamp++;
+      let n = 0;
+      for (let c = 0; c < W; c++) {
+        const base = c * H;
+        for (let r = 0; r < H; r++) {
+          const i = base + r;
+          if (!b[i]) break;
+          if (seen[i] !== stamp) { fill(b, i, null); n++; }
+        }
+      }
+      return n;
+    }
+
+    // Admissible lower bound on the moves still needed.
+    // Without column sliding, columns never move, so a group of digit k can only
+    // span a contiguous run of columns that all contain k. Each such run needs
+    // at least one tap of its own. With sliding, fall back to "one tap per digit".
+    function lowerBound(b) {
+      colMask.fill(0); counts.fill(0);
+      let tiles = 0;
+      for (let c = 0; c < W; c++) {
+        const base = c * H, bit = 1 << c;
+        for (let r = 0; r < H; r++) {
+          const v = b[base + r];
+          if (!v) break;
+          colMask[v] |= bit; counts[v]++; tiles++;
+        }
+      }
+      lastTiles = tiles;
+      let h = 0;
+      for (let k = 1; k <= 36; k++) {
+        const m = colMask[k];
+        if (!m) continue;
+        if (counts[k] < minGroup) return INF; // these tiles can never be removed
+        if (shift) h++;
+        else { let s = m & ~(m << 1); while (s) { s &= s - 1; h++; } }
+      }
+      return h;
+    }
+
+    function apply(b, cells) {
+      const nb = b.slice();
+      for (let i = 0; i < cells.length; i++) nb[cells[i]] = 0;
+      return settle(nb);
+    }
+
+    function key(b) {
+      pack.fill(0);
+      for (let i = 0; i < N; i++) { const v = b[i]; if (v) pack[i >> 1] |= v << ((i & 1) << 3); }
+      return String.fromCharCode.apply(null, pack);
+    }
+
+    function unkey(k) {
+      const b = new Uint8Array(N);
+      for (let i = 0; i < N; i++) b[i] = (k.charCodeAt(i >> 1) >> ((i & 1) << 3)) & 255;
+      return b;
+    }
+
+    // Beam search: fast, finds good (not necessarily optimal) solutions.
+    // Only returns solutions strictly shorter than ubLen.
+    function beam(root, width, ubLen, progress) {
+      if (isEmpty(root)) return [];
+      let level = [{ b: root, p: null, m: -1 }];
+      const kept = new Set([key(root)]);
+      for (let depth = 1; depth < ubLen; depth++) {
+        const cand = [];
+        const lvl = new Set();
+        for (let li = 0; li < level.length; li++) {
+          const node = level[li];
+          const gs = groups(node.b);
+          for (let gi = 0; gi < gs.length; gi++) {
+            const cells = gs[gi];
+            const nb = apply(node.b, cells);
+            if (isEmpty(nb)) {
+              const moves = [cells[0]];
+              for (let x = node; x.p; x = x.p) moves.push(x.m);
+              return moves.reverse();
+            }
+            const h = lowerBound(nb);
+            if (h >= INF || depth + h >= ubLen) continue;
+            const tiles = lastTiles;
+            const k = key(nb);
+            if (kept.has(k) || lvl.has(k)) continue;
+            lvl.add(k);
+            cand.push({ b: nb, p: node, m: cells[0], k: k, s: (countGroups(nb) + h) * 1024 + tiles });
+          }
+        }
+        for (let li = 0; li < level.length; li++) level[li].b = null; // free memory
+        if (!cand.length) return null;
+        cand.sort((x, y) => x.s - y.s);
+        if (cand.length > width) cand.length = width;
+        for (let i = 0; i < cand.length; i++) { kept.add(cand[i].k); cand[i].k = null; }
+        level = cand;
+        if (progress) progress(depth, level.length);
+      }
+      return null;
+    }
+
+    // A* with a consistent heuristic: proves the minimum number of moves.
+    // Looks only for solutions strictly shorter than ubLen.
+    function astar(root, ubLen, limit, progress) {
+      const h0 = lowerBound(root);
+      if (h0 >= INF) return { moves: null, complete: true, lb: INF, expanded: 0, stored: 0 };
+      if (h0 >= ubLen) return { moves: null, complete: true, lb: ubLen, expanded: 0, stored: 0 };
+      if (limit > 4000000) limit = 4000000;
+      const SH = 4194304; // 2^22, ids must stay below this
+      const map = new Map();
+      const keys = [];
+      const par = new Int32Array(limit);
+      const mv = new Int32Array(limit);
+      const gArr = new Uint16Array(limit);
+      const closed = new Uint8Array(limit);
+      const heap = [];
+
+      function push(v) {
+        let i = heap.length;
+        heap.push(v);
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (heap[p] <= v) break;
+          heap[i] = heap[p]; i = p;
+        }
+        heap[i] = v;
+      }
+      function pop() {
+        const top = heap[0];
+        const last = heap.pop();
+        const n = heap.length;
+        if (n > 0) {
+          let i = 0;
+          for (;;) {
+            const l = 2 * i + 1;
+            if (l >= n) break;
+            const r = l + 1;
+            const m = (r < n && heap[r] < heap[l]) ? r : l;
+            if (heap[m] >= last) break;
+            heap[i] = heap[m]; i = m;
+          }
+          heap[i] = last;
+        }
+        return top;
+      }
+      // Priority: lowest f first, then deepest g first, then id.
+      const prio = (f, g, id) => (f * 1024 + (1023 - g)) * SH + id;
+
+      const k0 = key(root);
+      map.set(k0, 0); keys[0] = k0; par[0] = -1; mv[0] = -1; gArr[0] = 0;
+      let count = 1, expanded = 0;
+      push(prio(h0, 0, 0));
+
+      while (heap.length) {
+        const v = pop();
+        const id = v % SH;
+        const t = (v - id) / SH;
+        const gInv = t % 1024;
+        const g = 1023 - gInv;
+        const f = (t - gInv) / 1024;
+        if (closed[id] || g !== gArr[id]) continue; // stale entry
+        closed[id] = 1;
+        expanded++;
+        if (progress && (expanded & 1023) === 0) progress(expanded, count, f);
+
+        const b = unkey(keys[id]);
+        const gs = groups(b);
+        const ng = g + 1;
+        for (let gi = 0; gi < gs.length; gi++) {
+          const cells = gs[gi];
+          const nb = apply(b, cells);
+          if (isEmpty(nb)) {
+            // h(b) >= 1, so ng <= f <= every open f: this is optimal.
+            const moves = [cells[0]];
+            for (let x = id; par[x] >= 0; x = par[x]) moves.push(mv[x]);
+            return { moves: moves.reverse(), complete: true, lb: ng, expanded, stored: count };
+          }
+          const h = lowerBound(nb);
+          if (h >= INF) continue;
+          const nf = ng + h;
+          if (nf >= ubLen) continue;
+          const k = key(nb);
+          let cid = map.get(k);
+          if (cid === undefined) {
+            if (count >= limit) return { moves: null, complete: false, lb: f, expanded, stored: count };
+            cid = count++;
+            map.set(k, cid); keys[cid] = k;
+            par[cid] = id; mv[cid] = cells[0]; gArr[cid] = ng;
+            push(prio(nf, ng, cid));
+          } else if (!closed[cid] && ng < gArr[cid]) {
+            par[cid] = id; mv[cid] = cells[0]; gArr[cid] = ng;
+            push(prio(nf, ng, cid));
+          }
+        }
+      }
+      return { moves: null, complete: true, lb: ubLen, expanded, stored: count };
+    }
+
+    return { N, W, H, INF, settle, isEmpty, flood, groups, lowerBound, apply, key, beam, astar };
+  }
+
+  return { create };
+}
+
+/* Search driver: quick beam searches for an upper bound, then A* to prove
+   (or improve) it. Posts {type:'progress'|'solution'|'done', ...}. */
+function runSolver(ctx, root, opts, post) {
+  const limit = opts.limit;
+  const t0 = Date.now();
+  let lastTick = 0;
+  const tick = (o) => {
+    const now = Date.now();
+    if (now - lastTick < 120) return;
+    lastTick = now;
+    o.type = 'progress'; o.ms = now - t0;
+    post(o);
+  };
+  const finish = (o) => { o.type = 'done'; o.ms = Date.now() - t0; post(o); };
+  let best = null;
+  const found = (moves) => {
+    if (best && moves.length >= best.length) return;
+    best = moves;
+    post({ type: 'solution', moves: moves, ms: Date.now() - t0 });
+  };
+  const ub = () => (best ? best.length : ctx.INF);
+
+  if (ctx.isEmpty(root)) { found([]); return finish({ proven: true, lb: 0 }); }
+  const lb0 = ctx.lowerBound(root);
+  if (lb0 >= ctx.INF) return finish({ unsolvable: true, proven: true, lb: null });
+
+  for (const w of opts.widths) {
+    post({ type: 'progress', phase: 'beam', width: w, ms: Date.now() - t0 });
+    const m = ctx.beam(root, w, ub(), () => tick({ phase: 'beam', width: w }));
+    if (m) found(m);
+    if (best && best.length <= lb0) return finish({ proven: true, lb: best.length });
+  }
+
+  post({ type: 'progress', phase: 'astar', expanded: 0, bound: lb0, ms: Date.now() - t0 });
+  const r = ctx.astar(root, ub(), limit, (expanded, stored, f) => tick({ phase: 'astar', expanded, stored, bound: f }));
+  if (r.moves) found(r.moves);
+  if (r.complete) {
+    return finish({ proven: !!best, unsolvable: !best, lb: best ? best.length : null, expanded: r.expanded, stored: r.stored });
+  }
+
+  // Position limit reached: try wider beams to improve the best sequence.
+  for (const w of opts.moreWidths) {
+    if (best && best.length <= r.lb) break;
+    post({ type: 'progress', phase: 'beam', width: w, ms: Date.now() - t0 });
+    const m = ctx.beam(root, w, ub(), () => tick({ phase: 'beam', width: w }));
+    if (m) found(m);
+  }
+  finish({ proven: !!best && best.length <= r.lb, lb: r.lb, limitHit: true, expanded: r.expanded, stored: r.stored });
+}
+
+/* =====================================================================
+   Page: tool navigation
+   ===================================================================== */
+(function () {
+  const tabs = Array.from(document.querySelectorAll('.tab[data-tool]'));
+  const sections = Array.from(document.querySelectorAll('.tool[data-tool]'));
+  function showTool(id) {
+    if (!tabs.some(t => t.dataset.tool === id)) id = tabs[0].dataset.tool;
+    tabs.forEach(t => {
+      const on = t.dataset.tool === id;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    sections.forEach(s => { s.hidden = s.dataset.tool !== id; });
+    document.body.dataset.tool = id;
+    try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) { /* ignore */ }
+    window.dispatchEvent(new CustomEvent('toolchange', { detail: id }));
+  }
+  tabs.forEach(t => t.addEventListener('click', () => showTool(t.dataset.tool)));
+  showTool(location.hash.slice(1));
+})();
+
+/* =====================================================================
+   Tool 1: Tile Clear Solver
+   ===================================================================== */
+(function () {
+  const TOOL = 'tile-clear';
+  const MAX_DIM = 30;
+  const LS_KEY = 'puzzleTools.tileClear.v1';
+  const EFFORT = { quick: 250000, standard: 1000000, thorough: 3000000 };
+  const MORE_WIDTHS = { quick: [1024], standard: [1024, 4096], thorough: [1024, 4096, 16384] };
+  const SYM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // cell value v (0..35) shows as SYM[v]
+  const $ = (id) => document.getElementById(id);
+
+  // Colours for letter tiles (classes .t10 – .t35), spread around the colour wheel.
+  (function injectLetterColours() {
+    const hslToRgb = (h, s, l) => {
+      const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return [f(0), f(8), f(4)];
+    };
+    const lum = ([r, g, b]) => [r, g, b].map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
+      .reduce((acc, c, i) => acc + c * [0.2126, 0.7152, 0.0722][i], 0);
+    let css = '';
+    for (let i = 0; i < 26; i++) {
+      const h = (i * 137.508 + 15) % 360;
+      const s = 0.62, l = i % 3 === 0 ? 0.40 : i % 3 === 1 ? 0.52 : 0.63;
+      const rgb = hslToRgb(h, s, l);
+      const text = lum(rgb) > 0.36 ? '#1b1f24' : '#ffffff';
+      css += `.t${10 + i}{background:hsl(${h.toFixed(1)},${s * 100}%,${l * 100}%);color:${text}}`;
+    }
+    const st = document.createElement('style');
+    st.textContent = css;
+    document.head.append(st);
+  })();
+
+  const el = {
+    cols: $('inCols'), rows: $('inRows'), btnNew: $('btnNew'),
+    randColors: $('selRandColors'), btnRandom: $('btnRandom'), btnClear: $('btnClear'),
+    palette: $('palette'), board: $('board'), boardWrap: $('boardWrap'), stats: $('boardStats'),
+    advance: $('chkAdvance'), minGroup: $('selMinGroup'), shift: $('chkShift'), effort: $('selEffort'),
+    btnSolve: $('btnSolve'), btnStop: $('btnStop'), status: $('status'),
+    sol: $('solution'), solBadge: $('solBadge'), solText: $('solText'), solNotes: $('solNotes'),
+    steps: $('steps'), btnCopy: $('btnCopy')
+  };
+
+  // Editor state: grid[row][col], row 0 = top, value -1 = empty.
+  const S = { W: 6, H: 6, grid: [], sel: 0, result: null };
+  let cellEls = [];
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fmt = (n) => Number(n).toLocaleString();
+  const fmtTime = (ms) => ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s';
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const makeGrid = (W, H) => Array.from({ length: H }, () => Array(W).fill(-1));
+
+  /* ---------- persistence ---------- */
+  function save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        W: S.W, H: S.H, grid: S.grid,
+        minGroup: el.minGroup.value, shift: el.shift.checked,
+        effort: el.effort.value, advance: el.advance.checked, rand: el.randColors.value
+      }));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (!d) return false;
+      const W = d.W | 0, H = d.H | 0;
+      if (W < 1 || H < 1 || W > MAX_DIM || H > MAX_DIM) return false;
+      if (!Array.isArray(d.grid) || d.grid.length !== H) return false;
+      const grid = d.grid.map(row => Array.isArray(row) && row.length === W
+        ? row.map(v => (Number.isInteger(v) && v >= 0 && v < SYM.length) ? v : -1) : null);
+      if (grid.some(r => !r)) return false;
+      S.W = W; S.H = H; S.grid = grid;
+      if (['1', '2', '3'].includes(d.minGroup)) el.minGroup.value = d.minGroup;
+      el.shift.checked = !!d.shift;
+      if (EFFORT[d.effort]) el.effort.value = d.effort;
+      if (typeof d.advance === 'boolean') el.advance.checked = d.advance;
+      if (['2', '3', '4', '5', '6'].includes(d.rand)) el.randColors.value = d.rand;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- editor board ---------- */
+  function fitBoard() {
+    const avail = el.boardWrap.clientWidth - 20 - 20 - 4 * S.W; // padding, label column, gaps
+    const byW = Math.floor(avail / S.W);
+    const byH = Math.floor((Math.max(window.innerHeight, 500) * 0.62) / S.H);
+    el.board.style.setProperty('--cell', clamp(Math.min(byW, byH, 56), 22, 56) + 'px');
+  }
+
+  function buildBoard() {
+    const { W, H } = S;
+    el.board.style.gridTemplateColumns = `auto repeat(${W}, var(--cell))`;
+    const frag = document.createDocumentFragment();
+    const mk = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
+    frag.append(mk('lbl'));
+    for (let c = 0; c < W; c++) frag.append(mk('lbl', c + 1));
+    cellEls = [];
+    for (let r = 0; r < H; r++) {
+      frag.append(mk('lbl', r + 1));
+      for (let c = 0; c < W; c++) {
+        const d = mk('cell');
+        d.dataset.i = r * W + c;
+        cellEls.push(d);
+        frag.append(d);
+      }
+    }
+    el.board.replaceChildren(frag);
+    S.sel = clamp(S.sel, 0, W * H - 1);
+    cellEls.forEach((_, i) => paintCell(i));
+    el.cols.value = W; el.rows.value = H;
+    fitBoard();
+    updateStats();
+  }
+
+  function paintCell(i) {
+    const d = cellEls[i];
+    if (!d) return;
+    const v = S.grid[(i / S.W) | 0][i % S.W];
+    d.className = 'cell' + (v >= 0 ? ' filled t' + v : '') + (i === S.sel ? ' sel' : '');
+    d.textContent = v >= 0 ? SYM[v] : '';
+    const r = ((i / S.W) | 0) + 1, c = (i % S.W) + 1;
+    d.setAttribute('aria-label', `Row ${r}, column ${c}: ${v >= 0 ? SYM[v] : 'empty'}`);
+  }
+
+  function select(i) {
+    const prev = S.sel;
+    S.sel = clamp(i, 0, S.W * S.H - 1);
+    paintCell(prev); paintCell(S.sel);
+    const d = cellEls[S.sel];
+    if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function setVal(i, v) {
+    const r = (i / S.W) | 0, c = i % S.W;
+    if (S.grid[r][c] === v) return;
+    S.grid[r][c] = v;
+    paintCell(i);
+    edited();
+  }
+
+  function edited() {
+    save();
+    updateStats();
+    if (S.result && !S.result.stale && !S.result.running) { S.result.stale = true; renderSummary(); }
+  }
+
+  function updateStats() {
+    let tiles = 0, floating = 0;
+    const digits = new Set();
+    for (let c = 0; c < S.W; c++) {
+      let gap = false;
+      for (let r = S.H - 1; r >= 0; r--) {
+        const v = S.grid[r][c];
+        if (v < 0) gap = true;
+        else { tiles++; digits.add(v); if (gap) floating++; }
+      }
+    }
+    el.stats.innerHTML = `<b>${S.W} × ${S.H}</b> · ${plural(tiles, 'tile')} · ${plural(digits.size, 'kind')}` +
+      (floating ? ` · ${floating} floating` : '');
+  }
+
+  function newBoard() {
+    const W = clamp(parseInt(el.cols.value, 10) || 1, 1, MAX_DIM);
+    const H = clamp(parseInt(el.rows.value, 10) || 1, 1, MAX_DIM);
+    stopSolve(true);
+    S.W = W; S.H = H; S.grid = makeGrid(W, H); S.sel = 0;
+    S.result = null;
+    el.sol.hidden = true;
+    setStatus('', '');
+    buildBoard();
+    save();
+    el.board.focus();
+  }
+
+  function randomFill() {
+    const k = parseInt(el.randColors.value, 10) || 3;
+    const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const digits = pool.slice(0, k).sort((a, b) => a - b);
+    for (let r = 0; r < S.H; r++) for (let c = 0; c < S.W; c++) S.grid[r][c] = digits[Math.floor(Math.random() * k)];
+    cellEls.forEach((_, i) => paintCell(i));
+    edited();
+  }
+
+  function clearAll() {
+    for (let r = 0; r < S.H; r++) S.grid[r].fill(-1);
+    cellEls.forEach((_, i) => paintCell(i));
+    edited();
+  }
+
+  function advance() {
+    if (el.advance.checked && S.sel < S.W * S.H - 1) select(S.sel + 1);
+  }
+
+  /* palette: one row of numbers (plus Erase), one row of letters */
+  (function buildPalette() {
+    const row = (label) => {
+      const r = document.createElement('div');
+      r.className = 'palette-row';
+      const l = document.createElement('span');
+      l.className = 'palette-label'; l.textContent = label;
+      r.append(l);
+      el.palette.append(r);
+      return r;
+    };
+    const swatch = (parent, v) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'swatch t' + v; b.textContent = SYM[v];
+      b.title = 'Put ' + SYM[v] + ' in the selected cell';
+      b.addEventListener('mousedown', e => e.preventDefault()); // keep focus on the board
+      b.addEventListener('click', () => { setVal(S.sel, v); advance(); el.board.focus(); });
+      parent.append(b);
+    };
+    const nums = row('Numbers');
+    for (let v = 0; v <= 9; v++) swatch(nums, v);
+    const erase = document.createElement('button');
+    erase.type = 'button'; erase.className = 'swatch erase'; erase.textContent = 'Erase';
+    erase.title = 'Clear the selected cell (Esc / Backspace)';
+    erase.addEventListener('mousedown', e => e.preventDefault());
+    erase.addEventListener('click', () => { setVal(S.sel, -1); el.board.focus(); });
+    nums.append(erase);
+    const letters = row('Letters');
+    for (let v = 10; v < SYM.length; v++) swatch(letters, v);
+  })();
+
+  el.board.addEventListener('mousedown', e => {
+    const d = e.target.closest('.cell');
+    if (!d) return;
+    select(+d.dataset.i);
+    el.board.focus();
+    e.preventDefault();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (document.body.dataset.tool !== TOOL) return;
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); solve(); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (/^[0-9a-z]$/i.test(k)) { e.preventDefault(); setVal(S.sel, SYM.indexOf(k.toUpperCase())); advance(); return; }
+    if (k === 'Escape' || k === 'Backspace' || k === 'Delete') { e.preventDefault(); setVal(S.sel, -1); return; }
+    const r = (S.sel / S.W) | 0, c = S.sel % S.W;
+    let nr = r, nc = c;
+    if (k === 'ArrowUp') nr--;
+    else if (k === 'ArrowDown') nr++;
+    else if (k === 'ArrowLeft') nc--;
+    else if (k === 'ArrowRight') nc++;
+    else return;
+    e.preventDefault();
+    select(clamp(nr, 0, S.H - 1) * S.W + clamp(nc, 0, S.W - 1));
+  });
+
+  el.btnNew.addEventListener('click', newBoard);
+  [el.cols, el.rows].forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') newBoard(); }));
+  el.btnRandom.addEventListener('click', randomFill);
+  el.btnClear.addEventListener('click', clearAll);
+  [el.minGroup, el.shift, el.effort, el.advance, el.randColors].forEach(x => x.addEventListener('change', save));
+  window.addEventListener('resize', fitBoard);
+  window.addEventListener('toolchange', e => { if (e.detail === TOOL) fitBoard(); });
+
+  /* ---------- solving ---------- */
+  let worker = null, workerURL = null, busy = false;
+
+  function setStatus(kind, html) {
+    el.status.className = 'status' + (kind === 'err' ? ' err' : '');
+    el.status.innerHTML = (kind === 'busy' ? '<span class="spin" aria-hidden="true"></span>' : '') + (html ? '<span>' + html + '</span>' : '');
+  }
+
+  function setBusy(on) {
+    busy = on;
+    el.btnSolve.hidden = on;
+    el.btnStop.hidden = !on;
+  }
+
+  function makeWorker() {
+    if (!workerURL) {
+      const src = "'use strict';\n" +
+        'const TileEngine = ' + TileEngine.toString() + ';\n' +
+        'const runSolver = ' + runSolver.toString() + ';\n' +
+        'self.onmessage = function (e) { const d = e.data; const ctx = TileEngine().create(d.W, d.H, d.minGroup, d.shift);' +
+        ' runSolver(ctx, Uint8Array.from(d.board), d.opts, function (m) { self.postMessage(m); }); };';
+      workerURL = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    }
+    return new Worker(workerURL);
+  }
+
+  function solve() {
+    if (busy) return;
+    const W = S.W, H = S.H;
+    const minGroup = parseInt(el.minGroup.value, 10) || 1;
+    const shift = el.shift.checked;
+    const ctx = TileEngine().create(W, H, minGroup, shift);
+    const raw = new Uint8Array(W * H);
+    let tiles = 0;
+    for (let row = 0; row < H; row++) {
+      for (let c = 0; c < W; c++) {
+        const v = S.grid[row][c];
+        if (v >= 0) { raw[c * H + (H - 1 - row)] = v + 1; tiles++; }
+      }
+    }
+    if (!tiles) { setStatus('err', 'The board is empty. Type some numbers first.'); return; }
+    const start = ctx.settle(raw.slice());
+    const floating = start.some((v, i) => v !== raw[i]);
+    const lb0 = ctx.lowerBound(start);
+    // Search budget: bigger boards cost more per position, so scale down to keep memory and time in check.
+    const effort = EFFORT[el.effort.value] ? el.effort.value : 'standard';
+    const N = W * H;
+    const limit = N > 100 ? Math.max(50000, Math.floor(EFFORT[effort] * 100 / N)) : EFFORT[effort];
+    const scale = N > 100 ? Math.pow(100 / N, 2) : 1;
+    const sw = (w) => Math.max(16, Math.round(w * scale));
+    const widths = [1, 16, sw(256)].filter((w, i, a) => a.indexOf(w) === i);
+    const moreWidths = MORE_WIDTHS[effort].map(sw).filter(w => w > widths[widths.length - 1]);
+
+    S.result = {
+      W, H, minGroup, shift, start, tiles, floating,
+      moves: null, renderedMoves: null,
+      lb: lb0 >= ctx.INF ? 0 : lb0,
+      running: true, proven: false, unsolvable: false, limitHit: false, stopped: false, stale: false,
+      expanded: 0, ms: 0
+    };
+    setBusy(true);
+    setStatus('busy', 'Starting…');
+    renderResult();
+
+    const job = { W, H, board: Array.from(start), minGroup, shift, opts: { limit, widths, moreWidths } };
+    try {
+      worker = makeWorker();
+      worker.onmessage = e => onMessage(e.data);
+      worker.onerror = e => {
+        e.preventDefault && e.preventDefault();
+        stopSolve(true);
+        setStatus('err', 'The solver crashed' + (e.message ? ': ' + e.message : '') + '.');
+      };
+      worker.postMessage(job);
+    } catch (err) {
+      // Workers unavailable: solve on the page with a smaller limit (UI pauses meanwhile).
+      worker = null;
+      setStatus('busy', 'Solving on the page (background workers are unavailable here)…');
+      setTimeout(() => {
+        const c2 = TileEngine().create(W, H, minGroup, shift);
+        runSolver(c2, start.slice(), { limit: Math.min(limit, 200000), widths, moreWidths: moreWidths.slice(0, 1) }, onMessage);
+      }, 50);
+    }
+  }
+
+  function onMessage(m) {
+    const R = S.result;
+    if (!R || !busy) return;
+    if (typeof m.ms === 'number') R.ms = m.ms;
+    if (m.type === 'progress') {
+      if (m.phase === 'astar') {
+        if (m.expanded) R.expanded = m.expanded;
+        if (m.bound > R.lb) R.lb = m.bound;
+      }
+      let txt = m.phase === 'astar'
+        ? `Checking whether anything shorter exists: ${fmt(R.expanded)} positions, minimum is at least ${R.lb}`
+        : `Searching for a short sequence (width ${fmt(m.width)})`;
+      if (R.moves) txt += ` · best so far ${plural(R.moves.length, 'move')}`;
+      setStatus('busy', txt + ' · ' + fmtTime(R.ms));
+    } else if (m.type === 'solution') {
+      R.moves = m.moves;
+      renderResult();
+    } else if (m.type === 'done') {
+      R.running = false;
+      R.proven = !!m.proven;
+      R.unsolvable = !!m.unsolvable;
+      R.limitHit = !!m.limitHit;
+      if (m.expanded != null) R.expanded = m.expanded;
+      if (m.lb != null && m.lb > R.lb) R.lb = m.lb;
+      if (R.moves && R.lb > R.moves.length) R.lb = R.moves.length;
+      endWorker();
+      setStatus('', 'Finished in ' + fmtTime(R.ms) + '.');
+      renderResult();
+    }
+  }
+
+  function endWorker() {
+    if (worker) { worker.terminate(); worker = null; }
+    setBusy(false);
+  }
+
+  function stopSolve(silent) {
+    if (!busy) return;
+    endWorker();
+    const R = S.result;
+    if (R) { R.running = false; R.stopped = true; }
+    if (!silent) { setStatus('', 'Stopped.'); renderResult(); }
+  }
+
+  el.btnSolve.addEventListener('click', solve);
+  el.btnStop.addEventListener('click', () => stopSolve(false));
+
+  /* ---------- solution rendering ---------- */
+  function renderResult() {
+    renderSummary();
+    const R = S.result;
+    if (!R || !R.moves) { el.steps.replaceChildren(); return; }
+    if (R.renderedMoves !== R.moves) {
+      R.renderedMoves = R.moves;
+      renderSteps();
+    }
+  }
+
+  function renderSummary() {
+    const R = S.result;
+    if (!R || (R.running && !R.moves)) { el.sol.hidden = true; return; }
+    el.sol.hidden = false;
+    const n = R.moves ? R.moves.length : 0;
+    let cls, badge, text;
+    if (R.running) {
+      cls = 'info'; badge = 'Best so far · ' + plural(n, 'move');
+      text = 'Still searching for a shorter sequence…';
+    } else if (R.unsolvable) {
+      cls = 'err'; badge = 'Cannot be cleared';
+      text = `With a minimum group size of ${R.minGroup}, some tiles can never be removed, so no sequence clears this board.`;
+    } else if (!R.moves) {
+      cls = 'warn'; badge = 'No solution found';
+      text = R.stopped ? 'The search was stopped before a solution was found.' : 'No clearing sequence was found within the search limit. Try a higher search effort.';
+    } else if (R.proven || R.lb >= n) {
+      cls = 'ok'; badge = 'Optimal · ' + plural(n, 'move');
+      text = 'This is the proven minimum: no shorter sequence clears this board.' +
+        (R.expanded ? ` Checked ${fmt(R.expanded)} position${R.expanded === 1 ? '' : 's'}` : ' Found') + ' in ' + fmtTime(R.ms) + '.';
+    } else {
+      cls = 'warn'; badge = 'Best found · ' + plural(n, 'move');
+      text = `Not proven optimal. The true minimum is between ${R.lb} and ${n} moves. ` +
+        (R.stopped ? 'The search was stopped early.' : 'The position limit was reached; choose “Thorough” search effort to search further.');
+    }
+    el.solBadge.className = 'badge ' + cls;
+    el.solBadge.textContent = (cls === 'ok' ? '✓ ' : '') + badge;
+    el.solText.textContent = text;
+    el.btnCopy.hidden = !R.moves || !R.moves.length;
+
+    const notes = [];
+    if (R.floating) notes.push('<p class="note">Some tiles were floating above empty cells, so they were dropped down before solving (step 1 shows the settled board).</p>');
+    if (R.stale) notes.push('<p class="note stale">The board was edited after this solution was found. Press Solve again to update it.</p>');
+    el.solNotes.innerHTML = notes.join('');
+  }
+
+  function miniSize(W, H) {
+    return clamp(Math.min(Math.floor(210 / W), Math.floor(230 / H)), 8, 26);
+  }
+
+  function miniBoard(b, W, H, hitSet, tap, size) {
+    const g = document.createElement('div');
+    g.className = 'mini';
+    g.style.setProperty('--m', size + 'px');
+    g.style.gridTemplateColumns = `repeat(${W}, var(--m))`;
+    const showNum = size >= 14;
+    let html = '';
+    for (let row = 0; row < H; row++) {
+      const r = H - 1 - row;
+      for (let c = 0; c < W; c++) {
+        const i = c * H + r;
+        const v = b[i];
+        if (!v) { html += '<div class="m e"></div>'; continue; }
+        let cls = 'm t' + (v - 1);
+        if (hitSet) cls += hitSet.has(i) ? ' hit' : ' dim';
+        if (i === tap) cls += ' tap';
+        html += `<div class="${cls}">${showNum ? SYM[v - 1] : ''}</div>`;
+      }
+    }
+    g.innerHTML = html;
+    return g;
+  }
+
+  // Replays the moves and returns [{board, cells, tap, digit, row, col}] (row/col 1-based from top-left).
+  function replay(R) {
+    const ctx = TileEngine().create(R.W, R.H, R.minGroup, R.shift);
+    let b = R.start.slice();
+    const out = [];
+    for (const mv of R.moves) {
+      const cells = ctx.flood(b, mv);
+      let tap = cells[0], tr = -1, tc = 1e9;
+      for (const j of cells) {
+        const c = (j / R.H) | 0, r = j - c * R.H;
+        if (r > tr || (r === tr && c < tc)) { tr = r; tc = c; tap = j; }
+      }
+      out.push({ board: b, cells, tap, digit: b[mv] - 1, row: R.H - tr, col: tc + 1 });
+      b = ctx.apply(b, cells);
+    }
+    return out;
+  }
+
+  function renderSteps() {
+    const R = S.result;
+    const size = miniSize(R.W, R.H);
+    el.steps.style.setProperty('--card-min', Math.max(190, R.W * (size + 2) + 28) + 'px');
+    const frag = document.createDocumentFragment();
+    const steps = replay(R);
+    let left = R.tiles;
+    steps.forEach((s, k) => {
+      left -= s.cells.length;
+      const card = document.createElement('div');
+      card.className = 'step';
+      card.innerHTML =
+        `<div class="step-top"><span class="step-n">Step ${k + 1}</span><span class="step-gain">−${s.cells.length} · ${left} left</span></div>` +
+        `<div class="step-desc">Tap <span class="chip t${s.digit}">${SYM[s.digit]}</span> at row ${s.row}, column ${s.col}</div>`;
+      card.append(miniBoard(s.board, R.W, R.H, new Set(s.cells), s.tap, size));
+      frag.append(card);
+    });
+    const done = document.createElement('div');
+    done.className = 'step done';
+    done.innerHTML = `<strong>✓ Board cleared</strong><span>in ${plural(steps.length, 'move')}</span>`;
+    frag.append(done);
+    el.steps.replaceChildren(frag);
+  }
+
+  el.btnCopy.addEventListener('click', () => {
+    const R = S.result;
+    if (!R || !R.moves) return;
+    const lines = [`Tile Clear Solver: ${plural(R.moves.length, 'move')}${R.proven || R.lb >= R.moves.length ? ' (optimal)' : ''}`,
+      '(rows counted from the top, columns from the left)'];
+    replay(R).forEach((s, k) => lines.push(`${k + 1}. Tap ${SYM[s.digit]} at row ${s.row}, column ${s.col} (removes ${s.cells.length})`));
+    const txt = lines.join('\n');
+    const ok = () => { const t = el.btnCopy.textContent; el.btnCopy.textContent = 'Copied'; setTimeout(() => { el.btnCopy.textContent = t; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => fallbackCopy(txt, ok));
+    else fallbackCopy(txt, ok);
+  });
+  function fallbackCopy(txt, ok) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { /* ignore */ }
+    ta.remove();
+  }
+
+  /* ---------- init ---------- */
+  if (!load()) { S.grid = makeGrid(S.W, S.H); }
+  buildBoard();
+})();
+
+/* =====================================================================
+   Target engine (runs in a Web Worker).
+   Each item has a base value v, quantity q and a Boost flag. With the
+   bonuses as integers (mulOn = 10000 + boost basis points, mulOff = 10000),
+   an item contributes v * mul to an integer score X, and the target is
+   met when X >= needRaw. Boosted and non-boosted items form two classes;
+   each class is solved exactly with a bounded-knapsack DP over its base
+   values, and the two are combined. Very fine-grained inputs fall back to
+   branch and bound with a time limit.
+   ===================================================================== */
+function TargetEngine() {
+  const INF = 0x3fffffff;
+  const gcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
+  const ceilDivN = (a, b) => {
+    let x = Math.ceil(a / b);
+    while (x > 0 && (x - 1) * b >= a) x--;
+    while (x * b < a) x++;
+    return x;
+  };
+
+  // next[s] = min over c in [0, q] of prev[s - c*w] + c   (sliding-window minimum per residue)
+  function addLayer(prev, w, q, S) {
+    const next = new Int32Array(S);
+    if (q <= 0) { next.set(prev); return next; }
+    const len = Math.floor((S - 1) / w) + 2;
+    const dqI = new Int32Array(len), dqK = new Int32Array(len);
+    const R = Math.min(w, S);
+    for (let r = 0; r < R; r++) {
+      let head = 0, tail = 0;
+      for (let j = 0, s = r; s < S; j++, s += w) {
+        const pv = prev[s];
+        if (pv < INF) {
+          const key = pv - j;
+          while (tail > head && dqK[tail - 1] >= key) tail--;
+          dqI[tail] = j; dqK[tail] = key; tail++;
+        }
+        while (tail > head && dqI[head] < j - q) head++;
+        next[s] = tail > head ? dqK[head] + j : INF;
+      }
+    }
+    return next;
+  }
+
+  // Minimum item count for every exact sum 0..S-1, with a way to rebuild the counts.
+  function buildDP(w, q, S, tick) {
+    const n = w.length;
+    const store = (n + 1) * S <= 2e7;
+    const base = new Int32Array(S).fill(INF);
+    base[0] = 0;
+    const layers = store ? [base] : null;
+    let cur = base;
+    for (let i = 0; i < n; i++) {
+      cur = addLayer(cur, w[i], q[i], S);
+      if (store) layers.push(cur);
+      if (tick) tick({ phase: 'exact' });
+    }
+    const final = cur;
+    function recon(s) {
+      const counts = new Array(n).fill(0);
+      let t = final[s];
+      for (let i = n - 1; i >= 0; i--) {
+        let prev = base;
+        if (store) prev = layers[i];
+        else for (let k = 0; k < i; k++) prev = addLayer(prev, w[k], q[k], S);
+        const cmax = Math.min(q[i], Math.floor(s / w[i]));
+        let c = 0;
+        for (; c <= cmax; c++) { const p = prev[s - c * w[i]]; if (p < INF && p + c === t) break; }
+        counts[i] = c; s -= c * w[i]; t -= c;
+      }
+      return counts;
+    }
+    return { final, recon };
+  }
+
+  // Branch and bound over integer weights (fallback for very fine-grained values).
+  function bnb(w, q, need, mode, timeLimit, tick) {
+    const n = w.length;
+    const ord = w.map((_, i) => i).sort((a, b) => w[b] - w[a]);
+    const W = ord.map(i => w[i]), Q = ord.map(i => q[i]);
+    const suf = new Array(n + 1).fill(0), G = new Array(n + 1).fill(0);
+    for (let i = n - 1; i >= 0; i--) { suf[i] = suf[i + 1] + W[i] * Q[i]; G[i] = gcd(W[i], G[i + 1]); }
+    const cur = new Array(n).fill(0);
+    const t0 = Date.now();
+    let best = null, nodes = 0, aborted = false;
+    const better = (waste, cnt) => !best || (mode === 'count'
+      ? (cnt < best.cnt || (cnt === best.cnt && waste < best.waste))
+      : (waste < best.waste || (waste === best.waste && cnt < best.cnt)));
+    function dfs(i, r, cnt) {
+      if ((++nodes & 0xffff) === 0) {
+        if (Date.now() - t0 > timeLimit) aborted = true;
+        if (tick) tick({ phase: 'search', nodes });
+      }
+      if (aborted) return;
+      if (r <= 0) { if (better(-r, cnt)) best = { waste: -r, cnt, counts: cur.slice() }; return; }
+      if (i >= n || suf[i] < r) return;
+      const wi = W[i];
+      if (best) {
+        const g = G[i];
+        const lbW = Math.ceil(r / g) * g - r;
+        const lbC = cnt + Math.ceil(r / wi);
+        if (mode === 'count') { if (lbC > best.cnt || (lbC === best.cnt && lbW >= best.waste)) return; }
+        else if (lbW > best.waste || (lbW === best.waste && lbC >= best.cnt)) return;
+      }
+      const cmax = Math.min(Q[i], Math.ceil(r / wi));
+      for (let c = cmax; c >= 0; c--) {
+        cur[i] = c;
+        dfs(i + 1, r - c * wi, cnt + c);
+        if (aborted) break;
+      }
+      cur[i] = 0;
+    }
+    dfs(0, need, 0);
+    const counts = new Array(n).fill(0);
+    if (best) ord.forEach((orig, k) => { counts[orig] = best.counts[k]; });
+    return { counts: best ? counts : null, proven: !aborted };
+  }
+
+  function solve(job, tick) {
+    const items = job.items, n = items.length, need = job.needRaw;
+    const mul = [job.mulOn, job.mulOff];
+    const cls = [[], []];
+    let total = 0;
+    items.forEach((it, i) => {
+      if (it.q > 0 && it.v > 0) { cls[it.on ? 0 : 1].push(i); total += it.v * mul[it.on ? 0 : 1] * it.q; }
+    });
+    if (total < need) return { status: 'short' };
+
+    const parts = cls.map((idx, c) => {
+      let u = 0;
+      for (const i of idx) u = gcd(u, items[i].v);
+      if (!u) return { idx, w: [], q: [], P: mul[c], S: 1 };
+      const w = idx.map(i => items[i].v / u), q = idx.map(i => items[i].q);
+      const P = mul[c] * u; // score of one unit in this class
+      let tot = 0, maxW = 0;
+      w.forEach((x, k) => { tot += x * q[k]; if (x > maxW) maxW = x; });
+      return { idx, w, q, P, S: Math.min(tot + 1, ceilDivN(need, P) + maxW) };
+    });
+
+    const counts = new Array(n).fill(0);
+    if (parts[0].S <= job.dpLimit && parts[1].S <= job.dpLimit) {
+      const A = parts[0], B = parts[1];
+      const dA = buildDP(A.w, A.q, A.S, tick), dB = buildDP(B.w, B.q, B.S, tick);
+      const cA = dA.final, cB = dB.final, SB = B.S;
+      // pick[x] = best reachable b >= x (smallest b; in "count" mode fewest items, then smallest b)
+      const pick = new Int32Array(SB + 1);
+      pick[SB] = -1;
+      for (let b = SB - 1; b >= 0; b--) {
+        const nb = pick[b + 1];
+        if (job.mode === 'count') pick[b] = (cB[b] < INF && (nb < 0 || cB[b] <= cB[nb])) ? b : nb;
+        else pick[b] = cB[b] < INF ? b : nb;
+      }
+      let best = null;
+      for (let a = 0; a < A.S; a++) {
+        if (cA[a] >= INF) continue;
+        const rem = need - A.P * a;
+        const x = rem <= 0 ? 0 : ceilDivN(rem, B.P);
+        if (x >= SB) continue;
+        const b = pick[x];
+        if (b < 0) continue;
+        const waste = A.P * a + B.P * b - need, cnt = cA[a] + cB[b];
+        const better = !best || (job.mode === 'count'
+          ? (cnt < best.cnt || (cnt === best.cnt && waste < best.waste))
+          : (waste < best.waste || (waste === best.waste && cnt < best.cnt)));
+        if (better) best = { a, b, cnt, waste };
+      }
+      if (!best) return { status: 'short' };
+      const ca = dA.recon(best.a), cb = dB.recon(best.b);
+      A.idx.forEach((i, k) => { counts[i] = ca[k]; });
+      B.idx.forEach((i, k) => { counts[i] = cb[k]; });
+      return { status: 'ok', counts, proven: true, method: 'exact' };
+    }
+
+    const idx = cls[0].concat(cls[1]);
+    const r = bnb(idx.map(i => items[i].v * mul[items[i].on ? 0 : 1]), idx.map(i => items[i].q), need, job.mode, job.timeLimit, tick);
+    if (!r.counts) return { status: 'short' };
+    idx.forEach((i, k) => { counts[i] = r.counts[k]; });
+    return { status: 'ok', counts, proven: r.proven, method: 'search' };
+  }
+
+  return { solve };
+}
+
+function runTarget(job, post) {
+  const t0 = Date.now();
+  let last = 0;
+  const tick = (o) => {
+    const now = Date.now();
+    if (now - last < 150) return;
+    last = now; o.type = 'progress'; o.ms = now - t0; post(o);
+  };
+  const r = TargetEngine().solve(job, tick);
+  r.type = 'done'; r.ms = Date.now() - t0;
+  post(r);
+}
+
+/* =====================================================================
+   Tool 2: Target Optimizer
+   ===================================================================== */
+(function () {
+  const LS_KEY = 'optimizerTools.target.v1';
+  const DEFAULT_VALUES = [6000000, 1000000, 550000, 400000, 250000, 120000, 40000, 8000];
+  const MAX_VALUE = 1e10, MAX_TARGET = 1e11, MAX_QTY = 1e6, MAX_PCT = 1000;
+  const DP_LIMIT = 1e7, TIME_LIMIT = 6000;
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    target: $('tgTarget'), targetEcho: $('tgTargetEcho'),
+    priority: $('tgPriority'), priorityEcho: $('tgPriorityEcho'),
+    global: $('tgGlobal'), boost: $('tgBoost'), formula: $('tgFormula'),
+    body: $('tgBody'), total: $('tgTotal'), add: $('tgAdd'), reset: $('tgReset'),
+    result: $('tgResult'), busy: $('tgBusy'), busyText: $('tgBusyText')
+  };
+
+  let uid = 0;
+  const newItem = (value, qty, boost) => ({ id: ++uid, value: value, qty: qty || 0, boost: boost !== false });
+  const defaults = () => DEFAULT_VALUES.map(v => newItem(v, 0, true));
+  const S = {
+    target: null,
+    priority: 'waste',
+    global: { value: 13, custom: false },
+    boost: { value: 50, custom: false },
+    items: defaults()
+  };
+
+  /* ---------- helpers ---------- */
+  // Fixed en-US grouping so formatted numbers in inputs parse back the same way.
+  const fmt = (x) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const fmtFactor = (x) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 6 });
+  const fmtTime = (ms) => ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(1) + ' s';
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const gcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
+  const ceilDivBig = (a, b) => (a + b - 1n) / b;
+  const bp = (pct) => Math.round(pct * 100); // percent -> basis points
+
+  // Accepts "6,000,000", "6000000", "1.5m", "250k", "2b", "1e6".
+  function parseAmount(str) {
+    const s = String(str == null ? '' : str).trim().toLowerCase().replace(/[\s,_]/g, '');
+    const m = s.match(/^(\d*\.?\d+(?:e[+-]?\d+)?)([kmbt]?)$/);
+    if (!m) return NaN;
+    return Number(m[1]) * { '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2]];
+  }
+  function parsePct(str) {
+    const s = String(str).replace('%', '').trim().replace(',', '.');
+    if (!/^\d*\.?\d+$/.test(s)) return NaN;
+    const p = Number(s);
+    return p >= 0 && p <= MAX_PCT ? Math.round(p * 100) / 100 : NaN;
+  }
+
+  function factors() {
+    const A = 10000 + bp(S.global.value);
+    const B = 10000 + bp(S.boost.value);
+    return { A, B, fOff: A / 10000, fOn: (A * B) / 1e8 };
+  }
+  const effective = (it, F) => it.value * (it.boost ? F.fOn : F.fOff);
+
+  /* ---------- persistence ---------- */
+  function save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        target: S.target, priority: S.priority, global: S.global, boost: S.boost,
+        items: S.items.map(it => ({ value: it.value, qty: it.qty, boost: it.boost }))
+      }));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (!d) return;
+      if (Number.isInteger(d.target) && d.target > 0 && d.target <= MAX_TARGET) S.target = d.target;
+      if (d.priority === 'waste' || d.priority === 'count') S.priority = d.priority;
+      for (const k of ['global', 'boost']) {
+        const v = d[k] && d[k].value;
+        if (typeof v === 'number' && v >= 0 && v <= MAX_PCT) S[k] = { value: Math.round(v * 100) / 100, custom: !!d[k].custom };
+      }
+      if (Array.isArray(d.items)) {
+        S.items = d.items
+          .filter(it => it && (it.value === null || (Number.isInteger(it.value) && it.value > 0 && it.value <= MAX_VALUE)))
+          .map(it => newItem(it.value, Number.isInteger(it.qty) && it.qty >= 0 && it.qty <= MAX_QTY ? it.qty : 0, it.boost !== false));
+      }
+    } catch (e) { /* ignore broken data */ }
+  }
+
+  /* ---------- settings ---------- */
+  function setupPct(root, key) {
+    const input = root.querySelector('.custom input');
+    root.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => {
+      S[key] = { value: +b.dataset.v, custom: false };
+      input.value = '';
+      input.classList.remove('invalid');
+      renderPct(root, key);
+      updateComputed();
+      changed();
+    }));
+    input.addEventListener('input', () => {
+      if (input.value.trim() === '') { input.classList.remove('invalid'); return; }
+      const p = parsePct(input.value);
+      input.classList.toggle('invalid', isNaN(p));
+      if (isNaN(p)) return;
+      S[key] = { value: p, custom: true };
+      renderPct(root, key);
+      updateComputed();
+      changed();
+    });
+    input.addEventListener('blur', () => { input.classList.remove('invalid'); renderPct(root, key); });
+  }
+  function renderPct(root, key) {
+    const st = S[key];
+    const presets = Array.from(root.querySelectorAll('button[data-v]'));
+    if (!st.custom && !presets.some(b => +b.dataset.v === st.value)) st.custom = true;
+    presets.forEach(b => {
+      const on = !st.custom && +b.dataset.v === st.value;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const wrap = root.querySelector('.custom');
+    const input = wrap.querySelector('input');
+    wrap.classList.toggle('on', st.custom);
+    if (document.activeElement !== input) input.value = st.custom ? st.value : '';
+  }
+
+  function renderPriority() {
+    el.priority.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.v === S.priority;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    el.priorityEcho.textContent = S.priority === 'waste'
+      ? 'Smallest overshoot first, then fewest items.'
+      : 'Fewest items first, then smallest overshoot.';
+  }
+  el.priority.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    S.priority = b.dataset.v;
+    renderPriority();
+    changed();
+  }));
+
+  function renderFormula() {
+    const F = factors();
+    el.formula.innerHTML =
+      `Every item counts as value × (1 + ${fmt(S.global.value)}%) = <b>value × ${fmtFactor(F.fOff)}</b>. ` +
+      `With Boost on: value × (1 + ${fmt(S.global.value)}%) × (1 + ${fmt(S.boost.value)}%) = <b>value × ${fmtFactor(F.fOn)}</b>.`;
+  }
+
+  function setTargetEcho() {
+    const raw = el.target.value.trim();
+    el.target.classList.remove('invalid');
+    el.targetEcho.classList.remove('err');
+    if (!raw) { el.targetEcho.textContent = 'You can type 1.5m, 250k or 2b.'; return; }
+    if (!S.target) {
+      el.target.classList.add('invalid');
+      el.targetEcho.classList.add('err');
+      el.targetEcho.textContent = `Enter a whole number from 1 to ${fmt(MAX_TARGET)}, like 25,000,000 or 25m.`;
+      return;
+    }
+    el.targetEcho.textContent = '= ' + fmt(S.target);
+  }
+  el.target.addEventListener('input', () => {
+    const v = Math.round(parseAmount(el.target.value));
+    S.target = v >= 1 && v <= MAX_TARGET ? v : null;
+    setTargetEcho();
+    changed();
+  });
+  el.target.addEventListener('blur', () => { if (S.target) el.target.value = fmt(S.target); });
+
+  /* ---------- items table ---------- */
+  const X_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  function sortItems() {
+    S.items.sort((a, b) => (b.value == null ? -1 : b.value) - (a.value == null ? -1 : a.value));
+  }
+
+  function renderTable() {
+    const active = document.activeElement;
+    let focus = null;
+    if (active && active.dataset && active.dataset.f && el.body.contains(active)) {
+      focus = { id: active.closest('tr').dataset.id, f: active.dataset.f };
+      try { focus.sel = [active.selectionStart, active.selectionEnd]; } catch (e) { /* not a text input */ }
+    }
+    sortItems();
+    el.body.innerHTML = S.items.map(it => `
+      <tr data-id="${it.id}">
+        <td><input class="cell-input val" data-f="value" type="text" inputmode="decimal" autocomplete="off" aria-label="Item value" placeholder="Value" value="${it.value != null ? esc(fmt(it.value)) : ''}"></td>
+        <td><input class="cell-input qty" data-f="qty" type="number" min="0" max="${MAX_QTY}" step="1" aria-label="Quantity" value="${it.qty}"></td>
+        <td class="c"><label class="switch" title="Boost on / off"><input type="checkbox" data-f="boost" aria-label="Boost"${it.boost ? ' checked' : ''}><span></span></label></td>
+        <td class="calc eff"></td>
+        <td class="calc avail"></td>
+        <td class="c"><button type="button" class="icon-btn" data-f="del" aria-label="Remove item" title="Remove item">${X_ICON}</button></td>
+      </tr>`).join('');
+    if (focus) {
+      const t = el.body.querySelector(`tr[data-id="${focus.id}"] [data-f="${focus.f}"]`);
+      if (t) {
+        t.focus();
+        if (t.type === 'number') t.select();
+        else if (focus.sel && focus.sel[0] != null) { try { t.setSelectionRange(focus.sel[0], focus.sel[1]); } catch (e) { /* ignore */ } }
+      }
+    }
+    updateComputed();
+  }
+
+  function updateComputed() {
+    const F = factors();
+    let total = 0;
+    el.body.querySelectorAll('tr').forEach(tr => {
+      const it = S.items.find(x => x.id === +tr.dataset.id);
+      if (!it) return;
+      const eff = it.value ? effective(it, F) : null;
+      const avail = eff != null ? eff * it.qty : 0;
+      total += avail;
+      tr.querySelector('.eff').textContent = eff != null ? fmt(eff) : '—';
+      tr.querySelector('.avail').textContent = eff != null ? fmt(avail) : '—';
+      tr.classList.toggle('zero', !it.qty);
+    });
+    el.total.textContent = fmt(total);
+    renderFormula();
+  }
+
+  const itemOf = (node) => S.items.find(x => x.id === +node.closest('tr').dataset.id);
+
+  el.body.addEventListener('input', e => {
+    const t = e.target, it = itemOf(t);
+    if (!it) return;
+    if (t.dataset.f === 'value') {
+      const raw = t.value.trim();
+      const v = Math.round(parseAmount(raw));
+      const ok = v >= 1 && v <= MAX_VALUE;
+      t.classList.toggle('invalid', raw !== '' && !ok);
+      it.value = ok ? v : null;
+    } else if (t.dataset.f === 'qty') {
+      const raw = t.value.trim();
+      const n = raw === '' ? 0 : Number(raw);
+      const ok = Number.isInteger(n) && n >= 0 && n <= MAX_QTY;
+      t.classList.toggle('invalid', !ok);
+      it.qty = ok ? n : 0;
+    } else return;
+    updateComputed();
+    changed();
+  });
+  el.body.addEventListener('change', e => {
+    const t = e.target, it = itemOf(t);
+    if (!it) return;
+    if (t.dataset.f === 'boost') { it.boost = t.checked; updateComputed(); changed(); }
+    else if (t.dataset.f === 'value') {
+      if (it.value != null) t.value = fmt(it.value);
+      save();
+      // Re-sort once focus has settled on its next target, so Tab / click keep working.
+      setTimeout(() => {
+        const before = S.items.map(x => x.id).join();
+        sortItems();
+        if (S.items.map(x => x.id).join() !== before) renderTable();
+      }, 0);
+    }
+    else if (t.dataset.f === 'qty' && !t.classList.contains('invalid')) t.value = it.qty;
+  });
+  // Select the whole quantity on focus so typing replaces it.
+  el.body.addEventListener('focusin', e => {
+    if (e.target.dataset && e.target.dataset.f === 'qty') setTimeout(() => { try { e.target.select(); } catch (err) { /* ignore */ } }, 0);
+  });
+  el.body.addEventListener('click', e => {
+    const b = e.target.closest('[data-f="del"]');
+    if (!b) return;
+    const it = itemOf(b);
+    S.items = S.items.filter(x => x !== it);
+    renderTable();
+    changed();
+  });
+
+  el.add.addEventListener('click', () => {
+    const it = newItem(null, 0, true);
+    S.items.push(it);
+    renderTable();
+    const input = el.body.querySelector(`tr[data-id="${it.id}"] [data-f="value"]`);
+    if (input) input.focus();
+  });
+  el.reset.addEventListener('click', () => {
+    if (!window.confirm('Replace the item list with the 8 default items? Quantities you entered will be lost.')) return;
+    S.items = defaults();
+    renderTable();
+    changed();
+  });
+
+  /* ---------- solving ---------- */
+  let worker = null, workerURL = null, pending = null, jobId = 0, timer = 0, busyTimer = 0;
+
+  function changed() {
+    save();
+    clearTimeout(timer);
+    timer = setTimeout(solveNow, 160);
+  }
+
+  function makeWorker() {
+    if (!workerURL) {
+      const src = "'use strict';\n" +
+        'const TargetEngine = ' + TargetEngine.toString() + ';\n' +
+        'const runTarget = ' + runTarget.toString() + ';\n' +
+        'self.onmessage = function (e) { const d = e.data; runTarget(d, function (m) { m.id = d.id; self.postMessage(m); }); };';
+      workerURL = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    }
+    const w = new Worker(workerURL);
+    w.onmessage = e => onMessage(e.data);
+    w.onerror = e => {
+      if (e.preventDefault) e.preventDefault();
+      if (worker) worker.terminate();
+      worker = null; pending = null; setBusy(false);
+      el.result.innerHTML = `<p class="res-empty">The optimizer crashed${e.message ? ': ' + esc(e.message) : ''}.</p>`;
+    };
+    return w;
+  }
+
+  function setBusy(on) {
+    clearTimeout(busyTimer);
+    if (on) busyTimer = setTimeout(() => { el.busy.hidden = false; el.busyText.textContent = 'Calculating…'; }, 150);
+    else el.busy.hidden = true;
+  }
+
+  function showEmpty(msg) {
+    if (pending && worker) { worker.terminate(); worker = null; }
+    pending = null;
+    setBusy(false);
+    el.result.innerHTML = `<div class="res-head"><h2>Best plan</h2></div><p class="res-empty">${msg}</p>`;
+  }
+
+  function solveNow() {
+    const T = S.target;
+    if (!T) return showEmpty('Enter a target value to get a plan.');
+    const used = S.items.filter(it => it.value > 0 && it.qty > 0).map(it => ({ ...it }));
+    if (!used.length) return showEmpty('Enter how many of each item you have in the <b>Quantity</b> column.');
+    const F = factors();
+    const needRaw = Number(ceilDivBig(BigInt(T) * 100000000n, BigInt(F.A)));
+    const job = {
+      id: ++jobId,
+      items: used.map(it => ({ v: it.value, q: it.qty, on: it.boost })),
+      mulOn: F.B, mulOff: 10000, needRaw,
+      mode: S.priority, dpLimit: DP_LIMIT, timeLimit: TIME_LIMIT
+    };
+    if (pending && worker) { worker.terminate(); worker = null; } // drop the outdated job
+    pending = { job, used, F, T, mode: S.priority };
+    setBusy(true);
+    try {
+      if (!worker) worker = makeWorker();
+      worker.postMessage(job);
+    } catch (err) {
+      worker = null; // background workers unavailable: solve on the page
+      runTarget(job, m => { m.id = job.id; onMessage(m); });
+    }
+  }
+
+  function onMessage(m) {
+    if (!pending || m.id !== pending.job.id) return;
+    if (m.type === 'progress') {
+      el.busy.hidden = false;
+      el.busyText.textContent = (m.phase === 'search' ? 'Searching… ' : 'Calculating… ') + fmtTime(m.ms);
+      return;
+    }
+    const ctx = pending;
+    pending = null;
+    setBusy(false);
+    renderResult(ctx, m);
+  }
+
+  function renderResult(ctx, m) {
+    const { used, F, T } = ctx;
+    const A = BigInt(F.A);
+    const mulOf = (it) => BigInt(it.boost ? F.B : 10000);
+    const effOf = (it) => effective(it, F);
+    const counts = m.status === 'short' ? used.map(it => it.qty) : m.counts;
+
+    let X = 0n, nUsed = 0, owned = 0;
+    used.forEach((it, i) => { X += BigInt(counts[i]) * BigInt(it.value) * mulOf(it); nUsed += counts[i]; owned += it.qty; });
+    const scaled = X * A;                       // reached value × 10^8
+    const reached = Number(scaled) / 1e8;
+    const diffBig = scaled - BigInt(T) * 100000000n;
+    const diff = Number(diffBig) / 1e8;         // waste (>= 0) or shortfall (< 0)
+
+    let badge, cls, note;
+    if (m.status === 'short') {
+      cls = 'err'; badge = 'Not enough items';
+      note = 'Even using every item you have, the total falls short of the target. Add more items or quantity.';
+    } else if (diffBig === 0n) {
+      cls = 'ok'; badge = '✓ Exact match';
+      note = ctx.mode === 'count'
+        ? 'No waste. No combination reaches the target with fewer items.'
+        : 'No waste, using the fewest items that hit the target exactly.';
+    } else if (m.proven) {
+      cls = 'ok'; badge = '✓ Best possible';
+      note = ctx.mode === 'count'
+        ? 'Proven best: no combination uses fewer items, and none with this many items wastes less.'
+        : 'Proven best: no combination of your items wastes less, and none with this waste uses fewer items.';
+    } else {
+      cls = 'warn'; badge = 'Best found';
+      note = 'The search hit its time limit on these very fine-grained values, so a slightly better combination may exist.';
+    }
+
+    const pct = T ? Math.abs(diff) / T * 100 : 0;
+    const pctTxt = pct === 0 ? '0%' : pct < 0.01 ? '< 0.01%' : pct.toLocaleString(undefined, { maximumFractionDigits: 2 }) + '%';
+    const tiles = m.status === 'short'
+      ? `<div class="tile"><span>Target</span><b>${fmt(T)}</b></div>
+         <div class="tile bad"><span>Available</span><b>${fmt(reached)}</b></div>
+         <div class="tile bad"><span>Short by</span><b>${fmt(-diff)}</b><small>${pctTxt} of target</small></div>
+         <div class="tile"><span>Items</span><b>${nUsed.toLocaleString()}</b><small>all you have</small></div>`
+      : `<div class="tile"><span>Target</span><b>${fmt(T)}</b></div>
+         <div class="tile good"><span>Reached</span><b>${fmt(reached)}</b></div>
+         <div class="tile${diffBig === 0n ? ' good' : ''}"><span>Waste</span><b>${fmt(diff)}</b><small>${pctTxt} of target</small></div>
+         <div class="tile"><span>Items used</span><b>${nUsed.toLocaleString()}</b><small>of ${owned.toLocaleString()} owned</small></div>`;
+
+    const rows = used.map((it, i) => ({ it, c: counts[i] })).filter(r => r.c > 0)
+      .sort((a, b) => b.it.value - a.it.value)
+      .map(({ it, c }) => `
+        <li>
+          <span class="n">× ${c.toLocaleString()}</span>
+          <span class="v">${fmt(it.value)}${it.boost ? '<span class="tag">Boost</span>' : ''}</span>
+          <span class="t">${fmt(effOf(it) * c)}</span>
+          <span class="sub2">counts as ${fmt(effOf(it))} each · ${(it.qty - c).toLocaleString()} of ${it.qty.toLocaleString()} left</span>
+        </li>`).join('');
+
+    el.result.innerHTML = `
+      <div class="res-head"><h2>Best plan</h2><span class="badge ${cls}">${badge}</span></div>
+      <div class="tiles">${tiles}</div>
+      <p class="plan-title">${m.status === 'short' ? 'Everything you have' : 'Use these items'}</p>
+      <ul class="plan">${rows || '<li><span class="res-empty">No items needed.</span></li>'}</ul>
+      <p class="res-note">${note}${m.ms != null ? ' · ' + fmtTime(m.ms) : ''}</p>`;
+  }
+
+  /* ---------- init ---------- */
+  load();
+  setupPct(el.global, 'global');
+  setupPct(el.boost, 'boost');
+  renderPct(el.global, 'global');
+  renderPct(el.boost, 'boost');
+  renderPriority();
+  if (S.target) el.target.value = fmt(S.target);
+  setTargetEcho();
+  renderTable();
+  solveNow();
+})();
+</script>
+</body>
+</html>
