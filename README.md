@@ -2,7 +2,7 @@
 
 A single-page set of optimisation tools that runs entirely in the browser: no build step, no server and no external libraries.
 
-**Live site:** https://tengweikang.github.io/OptimizerTool/
+**Live site:** https://tengweikang.github.io/optimizer.github.io/
 
 ## Tools
 
