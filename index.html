@@ -140,7 +140,17 @@
   .row { display: flex; gap: 8px; }
 
   /* ---------- Palette ---------- */
-  .palette { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; }
+  .mode-row .seg button { height: 32px; }
+  .brush { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .brush .chip { min-width: 24px; height: 24px; font-size: 13px; vertical-align: 0; }
+  .brush .chip.erase { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong); padding: 0 8px; }
+  .palette { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .swatch.active { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .board.paint { touch-action: none; }
+  .board.paint .cell { cursor: crosshair; }
+  .board.paint .cell:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+  .board.paint:not(.kbd) .cell.sel { outline: none; }
   .palette-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
   .palette-label { font-size: 12px; font-weight: 600; color: var(--muted); width: 58px; flex: none; }
   .swatch {
@@ -444,6 +454,15 @@
           <button id="btnClear" class="btn" type="button">Clear all</button>
         </div>
 
+        <div class="mode-row">
+          <span class="palette-label">Edit mode</span>
+          <div class="seg" id="editMode" role="group" aria-label="Edit mode">
+            <button type="button" data-v="paint" title="Pick a number, then click or drag over cells">Paint</button>
+            <button type="button" data-v="type" title="Select a cell, then type its value">Type</button>
+          </div>
+          <span class="brush" id="brushInfo"></span>
+        </div>
+
         <div class="palette" id="palette"></div>
 
         <div class="board-wrap" id="boardWrap">
@@ -451,7 +470,7 @@
         </div>
 
         <div class="board-foot">
-          <p class="hint">Click a cell and type <kbd>0</kbd>–<kbd>9</kbd> or <kbd>A</kbd>–<kbd>Z</kbd>. <kbd>Esc</kbd> or <kbd>Backspace</kbd> clears it. Arrow keys move. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.</p>
+          <p class="hint" id="editHint"></p>
           <div class="stats" id="boardStats"></div>
         </div>
         <label class="adv"><input type="checkbox" id="chkAdvance" checked> Jump to the next cell after typing a number</label>
@@ -998,11 +1017,15 @@ function runSolver(ctx, root, opts, post) {
     advance: $('chkAdvance'), minGroup: $('selMinGroup'), shift: $('chkShift'), effort: $('selEffort'),
     btnSolve: $('btnSolve'), btnStop: $('btnStop'), status: $('status'),
     sol: $('solution'), solBadge: $('solBadge'), solText: $('solText'), solNotes: $('solNotes'),
-    steps: $('steps'), btnCopy: $('btnCopy')
+    steps: $('steps'), btnCopy: $('btnCopy'),
+    mode: $('editMode'), brushInfo: $('brushInfo'), hint: $('editHint')
   };
+  el.advLabel = el.advance.closest('label');
 
   // Editor state: grid[row][col], row 0 = top, value -1 = empty.
-  const S = { W: 6, H: 6, grid: [], sel: 0, result: null };
+  // mode: 'paint' (pick a brush, click/drag cells) or 'type' (select a cell, type its value).
+  // brush: value painted in paint mode (0..35, or -1 = erase).
+  const S = { W: 6, H: 6, grid: [], sel: 0, result: null, mode: 'paint', brush: 1 };
   let cellEls = [];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -1017,7 +1040,8 @@ function runSolver(ctx, root, opts, post) {
       localStorage.setItem(LS_KEY, JSON.stringify({
         W: S.W, H: S.H, grid: S.grid,
         minGroup: el.minGroup.value, shift: el.shift.checked,
-        effort: el.effort.value, advance: el.advance.checked, rand: el.randColors.value
+        effort: el.effort.value, advance: el.advance.checked, rand: el.randColors.value,
+        mode: S.mode, brush: S.brush
       }));
     } catch (e) { /* storage unavailable */ }
   }
@@ -1025,6 +1049,8 @@ function runSolver(ctx, root, opts, post) {
     try {
       const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (!d) return false;
+      if (d.mode === 'paint' || d.mode === 'type') S.mode = d.mode;
+      if (Number.isInteger(d.brush) && d.brush >= -1 && d.brush < SYM.length) S.brush = d.brush;
       const W = d.W | 0, H = d.H | 0;
       if (W < 1 || H < 1 || W > MAX_DIM || H > MAX_DIM) return false;
       if (!Array.isArray(d.grid) || d.grid.length !== H) return false;
@@ -1084,12 +1110,13 @@ function runSolver(ctx, root, opts, post) {
     d.setAttribute('aria-label', `Row ${r}, column ${c}: ${v >= 0 ? SYM[v] : 'empty'}`);
   }
 
-  function select(i) {
+  function select(i, scroll) {
     const prev = S.sel;
     S.sel = clamp(i, 0, S.W * S.H - 1);
-    paintCell(prev); paintCell(S.sel);
+    if (prev !== S.sel) paintCell(prev);
+    paintCell(S.sel);
     const d = cellEls[S.sel];
-    if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (scroll !== false && d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function setVal(i, v) {
@@ -1154,6 +1181,60 @@ function runSolver(ctx, root, opts, post) {
     if (el.advance.checked && S.sel < S.W * S.H - 1) select(S.sel + 1);
   }
 
+  /* ---------- edit mode: Paint (default) or Type ---------- */
+  const swatchBtns = []; // index = value 0..35; erase button stored separately
+  let eraseBtn = null;
+
+  // A palette pick: in Paint mode it chooses the brush, in Type mode it fills the selected cell.
+  function pick(v) {
+    if (S.mode === 'paint') setBrush(v);
+    else { setVal(S.sel, v); if (v >= 0) advance(); }
+  }
+
+  function setBrush(v) {
+    S.brush = v;
+    renderMode();
+    save();
+  }
+
+  function setMode(m) {
+    S.mode = m;
+    el.board.classList.remove('kbd');
+    renderMode();
+    save();
+  }
+
+  function renderMode() {
+    const paint = S.mode === 'paint';
+    el.mode.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.v === S.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    el.board.classList.toggle('paint', paint);
+    el.advLabel.hidden = paint;
+    swatchBtns.forEach((b, v) => {
+      const on = paint && S.brush === v;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.title = paint ? 'Paint with ' + SYM[v] : 'Put ' + SYM[v] + ' in the selected cell';
+    });
+    eraseBtn.classList.toggle('active', paint && S.brush === -1);
+    eraseBtn.setAttribute('aria-pressed', String(paint && S.brush === -1));
+    eraseBtn.title = paint ? 'Paint with Erase (clears cells)' : 'Clear the selected cell (Esc / Backspace)';
+    el.brushInfo.hidden = !paint;
+    el.brushInfo.innerHTML = 'Brush: ' + (S.brush >= 0
+      ? `<span class="chip t${S.brush}">${SYM[S.brush]}</span>`
+      : '<span class="chip erase">Erase</span>');
+    el.hint.innerHTML = paint
+      ? 'Pick a number or letter, then click or drag over cells to fill them. Right-click or <b>Erase</b> clears. ' +
+        'Typing <kbd>0</kbd>–<kbd>9</kbd> / <kbd>A</kbd>–<kbd>Z</kbd> picks the brush. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.'
+      : 'Click a cell and type <kbd>0</kbd>–<kbd>9</kbd> or <kbd>A</kbd>–<kbd>Z</kbd>. <kbd>Esc</kbd> or <kbd>Backspace</kbd> clears it. ' +
+        'Arrow keys move. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.';
+  }
+
+  el.mode.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.v)));
+
   /* palette: one row of numbers (plus Erase), one row of letters */
   (function buildPalette() {
     const row = (label) => {
@@ -1165,33 +1246,77 @@ function runSolver(ctx, root, opts, post) {
       el.palette.append(r);
       return r;
     };
-    const swatch = (parent, v) => {
+    const button = (parent, cls, text, v) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'swatch t' + v; b.textContent = SYM[v];
-      b.title = 'Put ' + SYM[v] + ' in the selected cell';
+      b.type = 'button'; b.className = cls; b.textContent = text;
       b.addEventListener('mousedown', e => e.preventDefault()); // keep focus on the board
-      b.addEventListener('click', () => { setVal(S.sel, v); advance(); el.board.focus(); });
+      b.addEventListener('click', () => { pick(v); el.board.focus({ preventScroll: true }); });
       parent.append(b);
+      return b;
     };
     const nums = row('Numbers');
-    for (let v = 0; v <= 9; v++) swatch(nums, v);
-    const erase = document.createElement('button');
-    erase.type = 'button'; erase.className = 'swatch erase'; erase.textContent = 'Erase';
-    erase.title = 'Clear the selected cell (Esc / Backspace)';
-    erase.addEventListener('mousedown', e => e.preventDefault());
-    erase.addEventListener('click', () => { setVal(S.sel, -1); el.board.focus(); });
-    nums.append(erase);
+    for (let v = 0; v <= 9; v++) swatchBtns[v] = button(nums, 'swatch t' + v, SYM[v], v);
+    eraseBtn = button(nums, 'swatch erase', 'Erase', -1);
     const letters = row('Letters');
-    for (let v = 10; v < SYM.length; v++) swatch(letters, v);
+    for (let v = 10; v < SYM.length; v++) swatchBtns[v] = button(letters, 'swatch t' + v, SYM[v], v);
   })();
 
-  el.board.addEventListener('mousedown', e => {
+  /* board pointer input: select in Type mode, click / drag to paint in Paint mode */
+  let paintVal = null;  // value being painted during a drag; null when not painting
+  let paintLast = -1;   // last cell painted in this drag
+  const cellAt = (x, y) => {
+    const d = document.elementFromPoint(x, y);
+    return d && d.closest ? d.closest('#board .cell') : null;
+  };
+  // Paint every cell on the straight line from cell a to cell b, so fast drags don't skip cells.
+  function paintLine(a, b) {
+    let r0 = (a / S.W) | 0, c0 = a % S.W;
+    const r1 = (b / S.W) | 0, c1 = b % S.W;
+    const dr = Math.abs(r1 - r0), dc = Math.abs(c1 - c0);
+    const sr = r0 < r1 ? 1 : -1, sc = c0 < c1 ? 1 : -1;
+    let err = dc - dr;
+    for (;;) {
+      setVal(r0 * S.W + c0, paintVal);
+      if (r0 === r1 && c0 === c1) break;
+      const e2 = 2 * err;
+      if (e2 >= -dr) { err -= dr; c0 += sc; }
+      if (e2 <= dc) { err += dc; r0 += sr; }
+    }
+  }
+  el.board.addEventListener('pointerdown', e => {
     const d = e.target.closest('.cell');
     if (!d) return;
-    select(+d.dataset.i);
-    el.board.focus();
     e.preventDefault();
+    el.board.focus({ preventScroll: true });
+    const i = +d.dataset.i;
+    if (S.mode === 'type') { select(i); return; }
+    if (e.button !== 0 && e.button !== 2) return;
+    el.board.classList.remove('kbd');
+    paintVal = e.button === 2 ? -1 : S.brush; // right-click erases
+    paintLast = i;
+    select(i, false);
+    setVal(i, paintVal);
+    try { el.board.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   });
+  el.board.addEventListener('pointermove', e => {
+    if (paintVal === null) return;
+    const d = cellAt(e.clientX, e.clientY);
+    if (!d) return;
+    const i = +d.dataset.i;
+    if (i === paintLast) return;
+    paintLine(paintLast, i);
+    paintLast = i;
+    select(i, false);
+  });
+  const endPaint = (e) => {
+    if (paintVal !== null && e && e.type === 'pointerup') {
+      const d = cellAt(e.clientX, e.clientY); // include the cell where the drag ends
+      if (d && +d.dataset.i !== paintLast) paintLine(paintLast, +d.dataset.i);
+    }
+    paintVal = null; paintLast = -1;
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.board.addEventListener(t, endPaint));
+  el.board.addEventListener('contextmenu', e => { if (S.mode === 'paint' && e.target.closest('.cell')) e.preventDefault(); });
 
   document.addEventListener('keydown', e => {
     if (document.body.dataset.tool !== TOOL) return;
@@ -1200,8 +1325,16 @@ function runSolver(ctx, root, opts, post) {
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
-    if (/^[0-9a-z]$/i.test(k)) { e.preventDefault(); setVal(S.sel, SYM.indexOf(k.toUpperCase())); advance(); return; }
-    if (k === 'Escape' || k === 'Backspace' || k === 'Delete') { e.preventDefault(); setVal(S.sel, -1); return; }
+    const paint = S.mode === 'paint';
+    if (/^[0-9a-z]$/i.test(k)) { e.preventDefault(); pick(SYM.indexOf(k.toUpperCase())); return; }
+    if (k === 'Escape' || k === 'Backspace' || k === 'Delete') { e.preventDefault(); pick(-1); return; }
+    // Paint mode keyboard: arrows move a cursor, Space / Enter paints the cell under it.
+    if (paint && (k === ' ' || k === 'Enter') && e.target === el.board) {
+      e.preventDefault();
+      el.board.classList.add('kbd');
+      setVal(S.sel, S.brush);
+      return;
+    }
     const r = (S.sel / S.W) | 0, c = S.sel % S.W;
     let nr = r, nc = c;
     if (k === 'ArrowUp') nr--;
@@ -1210,6 +1343,7 @@ function runSolver(ctx, root, opts, post) {
     else if (k === 'ArrowRight') nc++;
     else return;
     e.preventDefault();
+    if (paint) el.board.classList.add('kbd');
     select(clamp(nr, 0, S.H - 1) * S.W + clamp(nc, 0, S.W - 1));
   });
 
@@ -1490,6 +1624,7 @@ function runSolver(ctx, root, opts, post) {
   /* ---------- init ---------- */
   if (!load()) { S.grid = makeGrid(S.W, S.H); }
   buildBoard();
+  renderMode();
 })();
 
 /* =====================================================================
