@@ -15,7 +15,7 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 - Every item counts as `value × (1 + Global bonus)`.
 - Items with Boost on count as `value × (1 + Global bonus) × (1 + Boost)`.
 
-### TT2 Skill Tree Optimizer (`tt2-skill-tree.html`)
+### TT2 Skill Tree Optimizer
 For Tap Titans 2. Paste the stats export from the game (or use **Paste from clipboard**), choose the damage type (Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger or Gold Gun) and the gold type (Fairy, Heart of Gold or Chesterson), then press **Calculate**.
 
 - It finds the skill tree with the highest damage score for your skill points. It checks every valid tree, following the tier SP requirements, parent skills and stage requirements.
