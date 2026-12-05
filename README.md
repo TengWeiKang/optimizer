@@ -1,6 +1,6 @@
 # Optimizer Tools
 
-A single-page set of optimisation tools that runs entirely in the browser: no build step, no server and no external libraries.
+A small set of optimisation tools that run entirely in the browser: no build step, no server and no external libraries.
 
 **Live site:** https://tengweikang.github.io/optimizer/
 
@@ -14,6 +14,13 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 
 - Every item counts as `value × (1 + Global bonus)`.
 - Items with Boost on count as `value × (1 + Global bonus) × (1 + Boost)`.
+
+### TT2 Skill Tree Optimizer (`tt2-skill-tree.html`)
+For Tap Titans 2. Paste the stats export from the game (or use **Paste from clipboard**), choose the damage type (Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger or Gold Gun) and the gold type (Fairy, Hand of Midas or Chesterson), then press **Calculate**.
+
+- It finds the skill tree with the highest damage score for your skill points. It checks every valid tree, following the tier SP requirements, parent skills and stage requirements.
+- It shows what to change from your current tree. It can plan a full respec, or spend only your unspent SP.
+- Skill costs, bonuses (game version 8.2.0) and damage weights follow [rawrzcookie's Skill Tree Builder](https://tt2.rawrzcookie.com/spopti).
 
 ## Run locally
 Open `index.html` in any modern browser.
