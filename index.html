@@ -800,8 +800,8 @@
     <div class="tool-head">
       <h1>TT2 Skill Tree Optimizer</h1>
       <p class="lede">For Tap Titans 2. Paste your stats export, choose the damage type and gold type you play, and press
-        <b>Calculate</b>. The optimizer checks every valid skill tree for your skill points and shows the one that gives
-        the most damage, plus what to change from your current tree.</p>
+        <b>Calculate</b>. The optimizer checks every valid skill tree for your skill points and shows the one with the best
+        balance of damage, gold, push speed and mana for your settings, plus what to change from your current tree.</p>
     </div>
 
     <div class="grid2">
@@ -844,8 +844,26 @@
           <label class="field">Max stage
             <input type="number" id="tt2-stage" min="0" step="1" inputmode="numeric" placeholder="any">
           </label>
-          <label class="field">Gold weight
+        </div>
+
+        <div class="block">
+          <span class="lbl" id="tt2-lblBal">Balance</span>
+          <div class="seg" id="tt2-balSeg" role="radiogroup" aria-labelledby="tt2-lblBal">
+            <button type="button" data-v="damage" role="radio">Damage only</button>
+            <button type="button" data-v="balanced" role="radio">Balanced</button>
+            <button type="button" data-v="push" role="radio">Pushing</button>
+          </div>
+          <p class="hint" id="tt2-balHint"></p>
+        </div>
+        <div class="fields">
+          <label class="field" title="How much gold counts next to damage. 1 = doubling gold is worth as much as doubling damage.">Gold weight
             <input type="number" id="tt2-gw" min="0" max="3" step="0.05" inputmode="decimal">
+          </label>
+          <label class="field" title="How much faster progress counts next to damage. 1 = clearing stages twice as fast is worth as much as doubling damage.">Push weight
+            <input type="number" id="tt2-pw" min="0" max="3" step="0.05" inputmode="decimal">
+          </label>
+          <label class="field" title="How much mana you have now compared with what your spells need. 100 = with your current tree your spells just stay up. Leave empty to ignore mana.">Mana now (% of need)
+            <input type="number" id="tt2-mana" min="10" max="1000" step="5" inputmode="numeric" placeholder="ignore">
           </label>
         </div>
 
@@ -860,8 +878,8 @@
 
         <label class="check block" id="tt2-keepQolWrap">
           <input type="checkbox" id="tt2-keepQol">
-          <span>Keep my current levels in skills that add no damage to this build
-            <small>Stage skip, mana, cooldown and similar skills count as zero damage, so without this they drop to 0.</small></span>
+          <span>Keep my current levels in skills that count for nothing here
+            <small>Skills that add no damage, gold, push speed or mana for this build and these settings drop to 0 without this.</small></span>
         </label>
 
         <details class="more" id="tt2-advanced">
@@ -918,7 +936,7 @@
       <div class="row" style="margin-bottom:10px"><button class="btn small" id="tt2-btnClearLimits" type="button">Clear all limits</button></div>
       <div class="table-wrap">
         <table class="grid limits">
-          <thead><tr><th>Skill</th><th class="r">Tier</th><th class="r">Max level</th><th class="r">Now</th><th class="r">Minimum</th><th class="r">Maximum</th><th>Damage for this build</th></tr></thead>
+          <thead><tr><th>Skill</th><th class="r">Tier</th><th class="r">Max level</th><th class="r">Now</th><th class="r">Minimum</th><th class="r">Maximum</th><th>Counts for</th></tr></thead>
           <tbody id="tt2-limitsBody"></tbody>
         </table>
       </div>
@@ -930,63 +948,73 @@
       <p><b>The rules it follows.</b> Every skill needs its parent skill at level 1 or more, and each tier unlocks only after
         enough SP is spent in the lower tiers of that branch (3 SP for tier 2, 20 for tier 3, 50 for tier 4, 100 for tier 5).
         Skills whose stage requirement is above your max stage stay at 0.</p>
-      <p><b>How damage is scored.</b> Each skill level multiplies your damage of the chosen type by some amount. The score of a
-        tree is the product of all those multipliers (added up as logarithms). Gold bonuses count as damage scaled by the
-        gold weight, because more gold means more upgrades. The formulas and weights are this tool's own: see
-        <b>Damage model</b> below.</p>
+      <p><b>How a tree is scored.</b> The score adds four parts, each as the log10 of a multiplier, so ×10 damage adds 1:</p>
       <ul>
-        <li>Skills that only skip stages, give mana, lower cooldowns or raise spawn chances score zero.</li>
+        <li><b>Damage</b> of your damage type: the product of every skill's damage bonuses, each raised to how much it
+          moves that build.</li>
+        <li><b>Gold</b> of your gold type, times the gold weight: more gold means more upgrades.</li>
+        <li><b>Push speed</b>, times the push weight: how many stages a minute you clear, from titan skip, stage skip and
+          Cloaking. Push weight 1 means clearing stages twice as fast is worth as much as doubling damage.</li>
+        <li><b>Mana</b>, only when you fill in "Mana now". It counts until your spells stay up. Below that, spells are up only
+          part of the time, which costs damage, Hand of Midas gold and push speed in the same share.</li>
+      </ul>
+      <p>The Balance buttons set the two weights: <b>Damage only</b> (0, 0), <b>Balanced</b> (gold 0.7, push 0.5) and
+        <b>Pushing</b> (gold 0.3, push 1.5). 0.7 is the gold weight rawrzcookie's Skill Tree Builder uses. You can also type
+        your own weights.</p>
+      <ul>
+        <li>Skills that do none of these for your build and settings (cooldowns, spawn chances, offline gold and so on)
+          score zero. Tick "Keep my current levels" to keep them.</li>
         <li>Forsaken Battlemage and Flowering Falconer each add one cast to every multi-cast skill. The Fallen Angel raises the spell cap to 35.
           The six class sets (Shae, Ignus, Ironheart, Kor, Styxsis, Rygal) add ×1.01 damage for each SP spent in their branch.</li>
       </ul>
       <p><b>How it searches.</b> It does not guess level by level. It works out the best score for every possible SP total in
         each branch, while tracking the tier and parent rules, and then combines the six branches. That makes the result the
-        best possible tree under this scoring. When two trees score the same, it picks the one that uses fewer SP.</p>
+        best possible tree under this scoring. When two trees score the same, it picks the one that uses fewer SP.
+        Partial trees that cannot catch up with a tree it already knows are dropped early, which keeps it fast without
+        changing the answer.</p>
+      <p><b>Push speed and mana.</b> Damage and gold are products, so each skill's share is fixed. Push speed and mana are
+        sums, so one skill's share depends on the others. The search measures each skill with the other skills held at your
+        tree now. When that estimate is off at the result, it searches again from the result, up to 3 passes, and keeps the
+        tree with the best real score. Mana is a limit (it only counts until spells stay up), so the search tries several
+        prices for mana and keeps the best tree. It also works out how far from the best possible score that can be:
+        <b>Optimal</b> means no tree can beat it; <b>Near optimal</b> means one might, by at most the amount in the badge's
+        tooltip.</p>
       <p><b>Where the numbers come from.</b> Skill costs, tiers and bonus values (game version 8.2.0) are the game's own skill
         table, as published in <a href="https://tt2.rawrzcookie.com/spopti" rel="noopener noreferrer" target="_blank">rawrzcookie's
-        Skill Tree Builder</a>. The damage formulas and weights are not taken from there. Scores are estimates of relative
-        damage, not exact in-game numbers.</p>
+        Skill Tree Builder</a>, and were checked against the game's data files. Spell mana and multi-cast numbers are the game's
+        data too. Scores are estimates of relative damage, gold and speed, not exact in-game numbers: see <b>Model</b> below.</p>
     </details>
 
-    <!-- ============ Damage model ============ -->
+    <!-- ============ Model ============ -->
     <details class="card how" id="tt2-modelCard" style="margin-top:20px">
-      <summary>Damage model <span class="sub">The formulas and fixed weights behind the score</span></summary>
-      <p>Game Hive does not publish Tap Titans 2's damage formulas, so this tool uses its own model. It is built from the
-        game's bonus data (what each skill's bonuses are called and how big they are at each level) and the
-        <a href="https://tap-titans-2.fandom.com/wiki/Builds" rel="noopener noreferrer" target="_blank">TT2 wiki</a>'s
-        descriptions of each damage source and build. The weights are fixed.</p>
-      <p><b>The formulas.</b> Each damage type is a product of multipliers:</p>
+      <summary>Model <span class="sub">The formulas and fixed weights behind the score</span></summary>
+      <p>Game Hive does not publish Tap Titans 2's damage formulas. This tool uses the community's build weights, the ones
+        <a href="https://tt2.rawrzcookie.com/spopti" rel="noopener noreferrer" target="_blank">rawrzcookie's Skill Tree Builder</a>
+        uses, checked against the <a href="https://tap-titans-2.fandom.com/wiki/Builds" rel="noopener noreferrer" target="_blank">TT2
+        wiki</a>'s description of each build. Bonus values come from the game data.</p>
+      <p><b>Damage.</b> Every skill bonus multiplies one family of damage (hero damage, tap damage, crit, pet damage and so on).
+        A family moves each build by its weight: damage = product of (bonus<sup>weight</sup>). For example, hero damage counts
+        1 for Clan Ship, 0.9 for Gold Gun and 0.6 for Shadow Clone; Deadly Strike counts 0 for Heavenly Strike. The table
+        below has every weight.</p>
       <ul>
-        <li><b>Clan Ship</b> = Hero damage × Crit × Clan Ship × Companion × All damage</li>
-        <li><b>Pet</b> = Tap × Crit × Pet × Companion × All damage × pet attacks per second</li>
-        <li><b>Heavenly Strike</b> = Tap × Crit × Heavenly Strike × Twilight × All damage</li>
-        <li><b>Shadow Clone</b> = Tap × Crit × Shadow Clone × Twilight × Companion × All damage × clone hits per second</li>
-        <li><b>Dagger</b> = Tap × Crit × Dagger × All damage</li>
-        <li><b>Gold Gun</b> = Tap × Crit × Gold Gun × All damage</li>
-        <li><b>Tap</b> = Hero damage × Tap damage from heroes × Fire Sword and active tap damage, and × Tap damage for Pet, Heavenly Strike and Dagger</li>
-        <li><b>Gold</b> = All gold × Fairy gold, Boss gold (Heart of Gold) or Chesterson gold</li>
+        <li>Multi-cast skills multiply their spell by the stack amount and by A once per stack.</li>
+        <li>Dimensional Shift boosts every spell the build casts, so its weight is the sum of those spells' weights.</li>
+        <li>Tactical Insight raises the hero skills: its weight is log10 of all multiplicative hero skills together.</li>
+        <li>Golden Missile adds stage skip, not damage.</li>
       </ul>
-      <p><b>Why these.</b></p>
-      <ul>
-        <li>The wiki says pets, Heavenly Strike and Shadow Clone deal your tap damage, and that daggers deal Deadly Strike damage,
-          so they all share the tap and crit multipliers.</li>
-        <li>Late in the game almost all tap damage comes from heroes through Tap Damage from Heroes, so hero damage counts fully
-          for every type. Clan Ship damage comes from heroes directly.</li>
-        <li>The wiki's Shadow Clone and Gold Gun builds take Fire Sword and Barbaric Fury but skip Knight's Valor and Tap Damage
-          swords, so plain Tap Damage counts only for Pet, Heavenly Strike and Dagger.</li>
-        <li>Every build's recommended sword has Critical Damage, so crit and Deadly Strike count for all six types.</li>
-        <li>Companion damage multiplies the pet, the clan ship and the shadow clone. Twilight damage multiplies Heavenly Strike
-          and Shadow Clone, the two builds that use Twilight Fairies.</li>
-        <li>Spells and QTEs count as active, as they are when you push. Anchoring Shot's stun, contracts, Poison Edge, Sprout
-          stacks and Lightning Strike count as all damage.</li>
-        <li>From the wiki: hero skill boosts work as <i>skill</i><sup>1 + boost</sup>, and Sprout stacks as
-          <i>multiplier</i><sup>stacks</sup>.</li>
-      </ul>
+      <p><b>Gold.</b> All gold × your gold type's own bonuses (Fairy gold, Heart of Gold boss gold or Chesterson gold), plus
+        Hand of Midas.</p>
+      <p><b>Push speed.</b> Stages a minute = (1 + stage skip) × (titans + boss) / (titans / (1 + titan skip) + boss), using
+        your build's own titan and stage skip, plus Cloaking.</p>
+      <p><b>Mana.</b> Mana made a second (regen, Mana Siphon, Manni Mana, all × Limit Break) over mana your spells use a second
+        (each spell's mana plus its multi-cast mana, divided by how long it lasts). Regen is worked out from your "Mana now"
+        and your tree now.</p>
       <p><b>Fixed numbers.</b></p>
       <ul id="tt2-modelConsts"></ul>
-      <p><b>Weights.</b> Each row is one bonus of a skill: what it feeds, its multiplier, and how many times that multiplies
-        each damage type and gold type. A tree's score adds weight × log10(multiplier) over every skill, and the gold
-        columns are also scaled by your gold weight. Your chosen types are highlighted. Hover a skill to see its bonus names.</p>
+      <p><b>Weights.</b> Each row is one bonus of a skill: what it feeds, its multiplier, and its weight for each damage type
+        and gold type. A tree's score adds weight × log10(multiplier) over every skill, and the gold columns are also scaled
+        by your gold weight. A ✓ under Push speed or Mana means the skill changes them for your build. Your chosen types are
+        highlighted. Hover a skill to see its bonus names.</p>
       <div class="table-wrap">
         <table class="grid model">
           <thead id="tt2-modelHead"></thead>
@@ -2653,83 +2681,83 @@ function runTarget(job, post) {
 <!-- =====================================================================
      Game data (version 8.2.0)
      SKILL_ROWS: [id, name, note, branch, slot, tier, SP needed in branch, parent id, max level, stage needed,
-                  bonus types, SP cost per level, bonus A per level (from level 0), bonus B, bonus C]
-     Only the B and C bonuses that the damage model uses are included (empty string = not used).
+                  bonus types, SP cost per level, bonus A per level (from level 0), bonus B, bonus C, bonus D amount]
+     Bonus B and C are empty when the game has no per-level value for them. Bonus D is one fixed amount.
      ===================================================================== -->
 <script>
 const SKILL_ROWS = [
-["TapDmg","Knight's Valor","Increased tap damage",0,0,1,0,"",60,0,"TapDamage|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.2,1.79,3.2,8.31,25.5,91.4,381,1830,10000,62000,4.31e5,3.34e6,2.85e7,2.66e8,2.69e9,2.93e10,3.39e11,4.14e12,5.29e13,7.01e14,9.53e15,1.32e17,1.84e18,2.56e19,3.53e20,4.76e21,6.24e22,7.86e23,9.43e24,2.33e26,1.44e28,1.05e30,8.91e31,8.38e33,9.06e35,8.46e37,6.8e39,4.62e41,2.56e43,1.11e45,3.52e46,7.57e47,2.11e49,7.83e50,3.94e52,2.74e54,2.95e56,5.13e58,1.5e61,7.91e63,7.84e66,1.56e70,6.64e73,6.6e77,1.67e82,1.18e87,2.58e92,1.95e98,5.81e104,7.76e111","",""],
-["TapDmgFromHelpers","Chivalric Order","Increased tap damage from heroes",0,1,2,3,"TapDmg",50,250,"TapDamageFromHelpersMult|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.2,2.18,4.74,12.2,37.2,131,537,2510,13300,78600,5.18e5,3.75e6,2.96e7,2.52e8,2.29e9,2.2e10,2.22e11,2.31e12,2.47e13,2.68e14,2.92e15,3.5e16,7.43e17,1.79e19,5.15e20,1.71e22,6.76e23,3.03e25,1.56e27,8.65e28,4.58e30,2.31e32,1.09e34,4.67e35,1.71e37,5.03e38,1.09e40,1.93e41,4.52e42,1.44e44,6.34e45,5.26e47,9.13e49,3.79e52,4.28e55,1.56e59,2.25e63,1.62e68,7.6e73,3.14e80","",""],
-["BurstSkillBoost","Angelic Radiance","Increased damage and titan skip",0,2,2,3,"TapDmg",50,250,"BurstDamageSkillAmount|BurstSkillTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,2,3.63,7.9,20.4,61.9,219,895,4180,22100,1.31e5,8.63e5,6.25e6,4.93e7,4.2e8,3.82e9,3.67e10,3.69e11,3.85e12,4.11e13,4.46e14,4.86e15,5.84e16,1.24e18,2.98e19,8.59e20,2.85e22,1.13e24,5.05e25,2.6e27,1.44e29,7.64e30,3.86e32,1.82e34,7.78e35,2.85e37,8.38e38,1.81e40,3.21e41,7.53e42,2.4e44,1.06e46,8.76e47,1.52e50,6.31e52,7.13e55,2.61e59,3.75e63,2.7e68,1.27e74,5.23e80","",""],
-["FairyGold","Will of Midas","Increased fairy gold",0,3,2,3,"TapDmg",50,250,"FairyGold|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.6,3.75,11.4,44.2,216,1310,9790,88500,9.55e5,1.21e7,1.79e8,3.04e9,5.81e10,1.24e12,2.9e13,7.36e14,1.99e16,5.66e17,1.67e19,5.03e20,1.53e22,5.32e23,4.18e25,3.93e27,4.78e29,7.11e31,1.36e34,3.11e36,8.67e38,2.69e41,7.81e43,2.12e46,5.22e48,1.11e51,1.91e53,2.39e55,1.94e57,1.17e59,1.06e61,1.49e63,3.33e65,1.83e68,2.9e71,1.6e75,3.66e79,4.51e84,3.93e90,3.42e97,4.31e105,1.22e115","",""],
-["HeavyStrikes","Cleaving Strike","Increased max critical damage",0,4,3,20,"TapDmgFromHelpers",50,500,"CritDamage|CritChance|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.4,2.54,5.54,14.3,43.8,156,647,3080,16700,1.02e5,6.95e5,5.26e6,4.38e7,3.97e8,3.87e9,4.04e10,4.47e11,5.18e12,6.23e13,7.72e14,9.75e15,1.39e17,3.72e18,1.17e20,4.63e21,2.21e23,1.34e25,9.87e26,9.04e28,9.74e30,1.09e33,1.27e35,1.56e37,1.98e39,2.5e41,3.02e43,3.28e45,2.95e47,2e49,9.22e50,4.07e52,4.38e54,1.4e57,1.72e60,1.11e64,5.52e68,3.43e74,4.79e81,3.08e90,2.23e101","",""],
-["BurstSkillMana","Rejuvenation","Heavenly Strike mana decrease and titan skip",0,5,3,20,"BurstSkillBoost",9,500,"BurstDamageSkillManaMult|BurstSkillStageSkip|None|None","1,2,3,4,4,5,6,7,8","1,0.94,0.9,0.9,8.7e-1,8.5e-1,8.2e-1,8e-1,7.7e-1,7.5e-1","",""],
-["FairyChance","Fairy Charm","Multi-fairy spawn bonus + lower fairy spawn cooldown",0,6,3,20,"FairyGold",9,500,"FairySpawnChance|FairyCooldown|None|None","1,2,3,4,4,5,6,7,8","0,0.04,0.1,0.28,5.5e-1,8.2e-1,1.17,1.61,2.14,2.75","",""],
-["Frenzy","Barbaric Fury","Bonus tap attacks per second / increased tap damage",0,7,4,50,"HeavyStrikes",30,6000,"ActiveTapDamage|FrenzyCount|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","0,1,3,4,6,7,9,10,12,13,15,16,18,19,21,22,24,25,27,28,30,30,30,30,30,30,30,30,30,30,30",""],
-["BurstDamageMultiCastSkill","Divine Wrath","Stackable Heavenly Strike",0,8,4,50,"BurstSkillMana",3,6000,"BurstDamageSkillStacksBonus|BurstDamageSkillStacks|None|None","20,70,160","0,456,2600,31900","0,1,2,3",""],
-["TwilightGathering","Twilight Gathering","Twilight Damage boost + spawns Fairies",0,9,4,50,"FairyChance",30,6000,"TwilightFairySkillAmount|TwilightFairySkillDuration|TwilightFairySpawnChance|TwilightFairyStageSkip","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","",""],
-["TwilightBell","Twilight Bell","HS Spawn Twilight Fairies",0,11,5,100,"BurstDamageMultiCastSkill",30,9000,"TwilightFairySkillAmount|KnightActiveSkillCap|TwilightFairySpawnChanceOnBurstDamage|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.73,10.4,127,6440,8.5e5,2.72e8,1.95e11,2.93e14,8.48e17,4.4e21,3.78e25,3.79e29,5.45e33,9.19e37,1.34e42,1.8e46,2.36e50,2.55e54,1.95e58,1.2e62,7.5e66,7.22e72,1.85e80,2.2e89,1.86e100,1.55e113,1.23e128,4.37e144,1.08e162,6.72e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5",""],
-["TwilightGatheringMultiCastSkill","Eventide Afterglow","Stackable Twilight Fairy",0,12,5,100,"TwilightGathering",3,9000,"TwilightFairySkillStacksBonus|TwilightFairySkillStacks|TwilightFairyGloomBonusDamage|None","20,70,160","0,127,1140,27000","0,1,2,3","0,1.03e10,1.23e15,1.07e20"],
-["PetDmg","Pet Evolution","Increased pet damage",1,0,1,0,"",60,60,"PetDamage|PetTapCountToAttack|None|PetAutoAttackEnabledOverride","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.65,2.46,4.41,11.4,35,126,523,2510,13700,85200,5.93e5,4.59e6,3.92e7,3.66e8,3.7e9,4.03e10,4.66e11,5.7e12,7.28e13,9.64e14,1.31e16,1.81e17,2.53e18,3.52e19,4.85e20,6.55e21,8.58e22,1.08e24,1.3e25,3.21e26,1.99e28,1.44e30,1.23e32,1.15e34,1.25e36,1.16e38,9.35e39,6.35e41,3.52e43,1.53e45,4.84e46,1.04e48,2.91e49,1.08e51,5.41e52,3.77e54,4.06e56,7.05e58,2.06e61,1.09e64,1.08e67,2.14e70,9.12e73,9.08e77,2.3e82,1.62e87,3.55e92,2.68e98,7.99e104,1.07e112","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15",""],
-["FireTapSkillBoost","Summon Inferno","Increased Fire Sword damage",1,1,2,3,"PetDmg",50,300,"TapBoostSkillAmount|TapBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.4,2.54,5.53,14.3,43.4,153,626,2920,15500,91700,6.04e5,4.38e6,3.45e7,2.94e8,2.67e9,2.57e10,2.59e11,2.69e12,2.88e13,3.12e14,3.4e15,4.09e16,8.67e17,2.08e19,6.01e20,1.99e22,7.89e23,3.53e25,1.82e27,1.01e29,5.35e30,2.7e32,1.28e34,5.44e35,2e37,5.87e38,1.27e40,2.25e41,5.27e42,1.68e44,7.4e45,6.13e47,1.07e50,4.42e52,4.99e55,1.82e59,2.63e63,1.89e68,8.86e73,3.66e80","",""],
-["PetGoldQTE","Heart of Gold","Give multiple of monster gold drop QTE",1,2,2,3,"PetDmg",50,300,"GoldBoss|PetGoldQTECooldown|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,2,4.69,14.2,55.2,270,1640,12200,1.11e5,1.19e6,1.52e7,2.24e8,3.8e9,7.27e10,1.55e12,3.63e13,9.2e14,2.49e16,7.08e17,2.09e19,6.29e20,1.91e22,6.65e23,5.23e25,4.91e27,5.98e29,8.89e31,1.7e34,3.89e36,1.08e39,3.36e41,9.77e43,2.65e46,6.52e48,1.39e51,2.39e53,2.99e55,2.42e57,1.46e59,1.33e61,1.86e63,4.16e65,2.29e68,3.63e71,1.99e75,4.58e79,5.63e84,4.91e90,4.28e97,5.39e105,1.52e115","",""],
-["PetEquipmentBoost","Companion Warfare","Increased Equipment Pets Effect",1,3,2,3,"PetDmg",50,300,"CompanionDamage|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.45,2.63,5.73,14.8,44.9,159,649,3030,16000,95000,6.26e5,4.53e6,3.58e7,3.05e8,2.77e9,2.66e10,2.68e11,2.79e12,2.98e13,3.23e14,3.52e15,4.23e16,8.98e17,2.16e19,6.22e20,2.06e22,8.17e23,3.66e25,1.88e27,1.05e29,5.54e30,2.8e32,1.32e34,5.64e35,2.07e37,6.08e38,1.32e40,2.33e41,5.46e42,1.74e44,7.66e45,6.35e47,1.1e50,4.58e52,5.17e55,1.89e59,2.72e63,1.96e68,9.18e73,3.79e80","",""],
-["PetBonusBoost","Ember Arts","Stackable Fire Sword",1,4,3,20,"FireTapSkillBoost",40,600,"PetDamage|TapBoostSkillAmount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,1.36,2.47,5.36,13.7,41.1,143,565,2530,12700,70400,4.27e5,2.8e6,1.96e7,1.45e8,1.12e9,8.96e9,7.28e10,5.97e11,4.86e12,3.9e13,3.03e14,2.47e15,3.08e16,4.02e17,5.64e18,8.12e19,1.21e21,1.74e22,2.4e23,2.92e24,3.91e25,5.3e26,7.38e27,1.93e29,1.08e31,1.54e33,6.99e35,1.33e39,1.48e43,1.44e48","0,1.1,1.63,2.39,3.63,5.74,9.42,16.1,28.5,52.2,98.9,194,393,821,1770,3930,8970,21100,51000,1.27e5,3.23e5,8.46e5,2.37e6,8.75e6,3.56e7,1.65e8,8.67e8,5.34e9,3.83e10,3.29e11,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12",""],
-["PetQTE","Lightning Burst","Increased pet QTE damage / Pet titan skip",1,5,3,20,"PetGoldQTE",50,600,"PetAttackQTEDamage|PetAttackTitanSkip|PetQTEStageSkip|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,2.63,5.74,14.9,45.4,162,671,3190,17300,1.05e5,7.2e5,5.45e6,4.54e7,4.11e8,4.01e9,4.19e10,4.63e11,5.36e12,6.45e13,8e14,1.01e16,1.44e17,3.85e18,1.21e20,4.79e21,2.29e23,1.39e25,1.02e27,9.37e28,1.01e31,1.12e33,1.32e35,1.62e37,2.05e39,2.59e41,3.13e43,3.39e45,3.05e47,2.07e49,9.55e50,4.21e52,4.53e54,1.45e57,1.78e60,1.15e64,5.72e68,3.55e74,4.96e81,3.19e90,2.3e101","",""],
-["CombatTechniques","Combat Techniques","Increased Equipment Pets Effect",1,6,3,20,"PetEquipmentBoost",50,600,"EquipmentPetEffect|ActivePetLevel|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.03,1.17,1.38,1.69,2.14,2.81,3.8,5.3,7.59,11.1,16.8,25.8,40.5,64.7,105,173,289,486,826,1410,2420,4260,8570,17800,39000,88900,2.13e5,5.31e5,1.39e6,3.76e6,1.02e7,2.82e7,7.86e7,2.2e8,6.16e8,1.71e9,4.63e9,1.21e10,2.96e10,6.69e10,1.5e11,4.05e11,1.38e12,6.28e12,4.06e13,4.05e14,6.92e15,2.29e17,1.72e19,3.51e21","",""],
-["TapBoostMultiCastSkill","Volcanic Eruption","Increased Fire Sword Stack Damage",1,7,4,50,"PetBonusBoost",3,5000,"TapBoostSkillStacksBonus|TapBoostSkillStacks|None|None","20,70,160","0,456,2310,23900","0,1,2,3",""],
-["BossDmgQTE","Flash Zip","Pet Boss damage QTE",1,8,4,50,"PetQTE",30,5000,"PetBossQTEDamage|PetQTECooldownMult|PetAttackStageSkip|PetBossQTEDuration","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2,6.59,37.2,502,12600,5.62e5,4.19e7,4.96e9,8.82e11,2.22e14,7.51e16,2.82e19,1.27e22,5.81e24,2.29e27,8.39e29,2.73e32,7.51e34,1.54e37,2.46e39,9.74e41,1e45,2.69e48,1.73e52,2.24e56,3.88e60,4.5e64,8.63e69,6.27e76,5.12e85","0,0.993,0.981,0.971,0.963,0.955,0.948,0.942,0.937,0.931,0.927,0.922,0.918,0.914,0.91,0.906,0.903,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9",""],
-["DualPetBoost","Summoning Circle","Increased Dual Pet Damage",1,9,4,50,"CombatTechniques",30,5000,"DualPetAmount|DualPetDuration|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3.1,10.2,57.7,778,19600,8.71e5,6.5e7,7.69e9,1.37e12,3.44e14,1.16e17,4.37e19,1.97e22,9.01e24,3.55e27,1.3e30,4.23e32,1.16e35,2.39e37,3.81e39,1.51e42,1.55e45,4.16e48,2.68e52,3.48e56,6.02e60,6.97e64,1.34e70,9.72e76,7.94e85","",""],
-["SummonerAutoTap","Echoflurry Onslaught","PET Auto-tapper",1,10,5,100,"TapBoostMultiCastSkill",30,9000,"PetDamage|SummonerActiveSkillCap|AutoTapCount|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.76,10.5,129,6550,8.64e5,2.76e8,1.99e11,2.97e14,8.62e17,4.47e21,3.85e25,3.85e29,5.54e33,9.34e37,1.36e42,1.83e46,2.4e50,2.59e54,1.98e58,1.22e62,7.63e66,7.34e72,1.88e80,2.24e89,1.89e100,1.58e113,1.25e128,4.45e144,1.1e162,6.83e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5","0,1,2,3,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,10,10,10,10,10,10,10,10"],
-["DualPetMultiCast","Burning Passion","Stackable Dual Pet",1,12,5,100,"DualPetBoost",3,9000,"DualPetSkillStacksBonus|DualPetSkillStacks|None|None","20,70,160","0,127,1220,32000","0,1,2,3",""],
-["AllHelperDmg","Master Commander","Increased damge to all hero types",2,0,1,0,"",60,60,"AllHelperDamage|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.2,1.79,3.2,8.31,25.5,91.4,381,1830,10000,62000,4.31e5,3.34e6,2.85e7,2.66e8,2.69e9,2.93e10,3.39e11,4.14e12,5.29e13,7.01e14,9.53e15,1.32e17,1.84e18,2.56e19,3.53e20,4.76e21,6.24e22,7.86e23,9.43e24,2.33e26,1.44e28,1.05e30,8.91e31,8.38e33,9.06e35,8.46e37,6.8e39,4.62e41,2.56e43,1.11e45,3.52e46,7.57e47,2.11e49,7.83e50,3.94e52,2.74e54,2.95e56,5.13e58,1.5e61,7.91e63,7.84e66,1.56e70,6.64e73,6.6e77,1.67e82,1.18e87,2.58e92,1.95e98,5.81e104,7.76e111","",""],
-["HelperBoost","Tactical Insight","Unlockable skill boost for heroes",2,1,2,3,"AllHelperDmg",30,300,"HelperMultiplicativeSkillBoost|HelperAdditiveSkillBoost|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64","0,0.0032,0.0081,0.0163,2.64e-2,3.79e-2,5.07e-2,6.45e-2,7.93e-2,9.49e-2,1.11e-1,1.29e-1,1.47e-1,1.65e-1,1.84e-1,2.04e-1,2.24e-1,2.45e-1,2.67e-1,2.89e-1,3.11e-1,3.34e-1,3.58e-1,3.81e-1,4.06e-1,4.3e-1,4.56e-1,4.81e-1,5.07e-1,5.33e-1,5.6e-1","",""],
-["HelperDmgSkillBoost","Heroic Might","War Cry damage / duration",2,2,2,3,"AllHelperDmg",50,300,"HelperBoostSkillAmount|HelperBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.4,2.54,5.53,14.3,43.4,153,626,2920,15500,91700,6.04e5,4.38e6,3.45e7,2.94e8,2.67e9,2.57e10,2.59e11,2.69e12,2.88e13,3.12e14,3.4e15,4.09e16,8.67e17,2.08e19,6.01e20,1.99e22,7.89e23,3.53e25,1.82e27,1.01e29,5.35e30,2.7e32,1.28e34,5.44e35,2e37,5.87e38,1.27e40,2.25e41,5.27e42,1.68e44,7.4e45,6.13e47,1.07e50,4.42e52,4.99e55,1.82e59,2.63e63,1.89e68,8.86e73,3.66e80","",""],
-["ClanShipDmg","Aerial Assault","Increased clan ship damage / titan skip",2,3,2,3,"AllHelperDmg",50,300,"ClanShipDamage|ClanShipTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.5,2.72,5.93,15.3,46.5,164,671,3130,16600,98200,6.47e5,4.69e6,3.7e7,3.15e8,2.86e9,2.75e10,2.77e11,2.89e12,3.09e13,3.35e14,3.65e15,4.38e16,9.29e17,2.23e19,6.44e20,2.14e22,8.45e23,3.79e25,1.95e27,1.08e29,5.73e30,2.89e32,1.37e34,5.83e35,2.14e37,6.28e38,1.36e40,2.41e41,5.65e42,1.8e44,7.92e45,6.57e47,1.14e50,4.73e52,5.34e55,1.95e59,2.81e63,2.03e68,9.5e73,3.92e80","",""],
-["ClanQTE","Coordinated Offensive","Summon clan member Clan Ship QTE",2,4,3,20,"HelperBoost",50,700,"ActiveAllHelperDamage|ClanQTECooldown|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.75,3.18,6.92,17.9,54.8,196,809,3850,20800,1.27e5,8.69e5,6.58e6,5.47e7,4.96e8,4.84e9,5.05e10,5.58e11,6.47e12,7.79e13,9.65e14,1.22e16,1.74e17,4.65e18,1.46e20,5.78e21,2.76e23,1.68e25,1.23e27,1.13e29,1.22e31,1.36e33,1.59e35,1.95e37,2.47e39,3.13e41,3.78e43,4.1e45,3.68e47,2.5e49,1.15e51,5.08e52,5.47e54,1.75e57,2.15e60,1.39e64,6.9e68,4.29e74,5.98e81,3.85e90,2.78e101","",""],
-["HelperInspiredWeaken","Searing Light","Inspired Hero Damage / Count",2,5,3,20,"HelperDmgSkillBoost",50,700,"InspiredHelperDamage|InspiredHelperCount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,2.63,5.74,14.9,45.4,162,671,3190,17300,1.05e5,7.2e5,5.45e6,4.54e7,4.11e8,4.01e9,4.19e10,4.63e11,5.36e12,6.45e13,8e14,1.01e16,1.44e17,3.85e18,1.21e20,4.79e21,2.29e23,1.39e25,1.02e27,9.37e28,1.01e31,1.12e33,1.32e35,1.62e37,2.05e39,2.59e41,3.13e43,3.39e45,3.05e47,2.07e49,9.55e50,4.21e52,4.53e54,1.45e57,1.78e60,1.15e64,5.72e68,3.55e74,4.96e81,3.19e90,2.3e101","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30",""],
-["ClanShipStun","Anchoring Shot","Stun Titan for increased damage",2,6,3,20,"ClanShipDmg",40,700,"ClanShipStunDamage|ClanShipStunDuration|ClanShipStageSkip|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,2.2,4.24,9.94,28,93.6,367,1670,8700,51200,3.37e5,2.45e6,1.94e7,1.65e8,1.49e9,1.42e10,1.39e11,1.39e12,1.41e13,1.42e14,1.4e15,1.33e16,1.34e17,2.15e18,3.63e19,6.63e20,1.25e22,2.43e23,4.58e24,8.21e25,1.28e27,2.23e28,3.91e29,7.08e30,2.57e32,2.15e34,5.05e36,4.21e39,1.71e43,4.8e47,1.48e53","",""],
-["HelperDmgQTE","Astral Awakening","Increased Hero QTE damage per bounce",2,7,4,50,"ClanQTE",30,5000,"HelperQTEDamage|None|None|HelperQTECount","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.3,1.75,2.7,5.17,11.6,29.9,88,290,1060,4220,18100,79700,3.67e5,1.7e6,7.56e6,3.31e7,1.4e8,5.72e8,2.17e9,7.7e9,3.43e10,1.94e11,1.4e12,1.25e13,1.34e14,1.53e15,1.59e16,3.33e17,1.73e19,2.92e21","",""],
-["HelperBoostMultiCastSkill","Command Supremacy","Stackable Way Cry",2,8,4,50,"HelperInspiredWeaken",3,5000,"HelperBoostSkillStacksBonus|HelperBoostSkillStacks|None|None","20,70,160","0,456,2050,17900","0,1,2,3",""],
-["ClanShipVoltage","Voltaic Sails","Stun Spell Unlock Skill",2,9,4,50,"ClanShipStun",30,5000,"ThunderVolleySkillAmount|ThunderVolleySkillSpecialDamage|ThunderVolleySkillDuration|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2.4,7.91,44.7,602,15200,6.75e5,5.03e7,5.96e9,1.06e12,2.67e14,9.01e16,3.38e19,1.53e22,6.97e24,2.75e27,1.01e30,3.27e32,9.02e34,1.85e37,2.95e39,1.17e42,1.2e45,3.22e48,2.08e52,2.69e56,4.66e60,5.4e64,1.04e70,7.53e76,6.15e85","0,1.28,2.06,3.28,5.99,11.8,24.6,54.9,130,323,847,2330,6580,19400,58800,1.79e5,5.56e5,1.77e6,5.81e6,1.91e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7",""],
-["ClanShipVoltageMultiCastSkill","Galvanized Mast","Stackable Thunder Ship",2,12,5,100,"ClanShipVoltage",3,9000,"ThunderVolleySkillStacksBonus|ThunderVolleySkillStacks|None|None","20,70,160","0,127,1300,37000","0,1,2,3",""],
-["CloneDmg","Phantom Vengeance","Increased clone dmg + attack rate",3,0,1,0,"",60,150,"ShadowCloneSkillAmount|ShadowCloneSkillAttackRate|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.5,2.23,4,10.4,31.8,114,476,2280,12500,77500,5.39e5,4.17e6,3.56e7,3.33e8,3.37e9,3.66e10,4.24e11,5.18e12,6.62e13,8.76e14,1.19e16,1.65e17,2.3e18,3.2e19,4.41e20,5.95e21,7.8e22,9.83e23,1.18e25,2.92e26,1.81e28,1.31e30,1.11e32,1.05e34,1.13e36,1.06e38,8.5e39,5.77e41,3.2e43,1.39e45,4.4e46,9.46e47,2.64e49,9.79e50,4.92e52,3.43e54,3.69e56,6.41e58,1.88e61,9.89e63,9.8e66,1.95e70,8.29e73,8.25e77,2.09e82,1.48e87,3.23e92,2.44e98,7.26e104,9.7e111","0,0.1,0.25,0.45,0.71,0.95,1.19,1.42,1.65,1.88,2.12,2.35,2.58,2.82,3.05,3.29,3.52,3.76,4,4.24,4.48,4.72,4.96,5.2,5.44,5.69,5.93,6.17,6.42,6.66,6.99,7.41,7.86,8.2,8.5,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77",""],
-["MPCapacityBoost","Limit Break","Increased mana capacity and regen",3,1,2,3,"CloneDmg",15,350,"ManaPoolCap|AllManaSourceMult|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,4,10,22,42,72,114,169,240,338,469,635,870,1200,1970,2850","",""],
-["CloneSkillBoost","Eternal Darkness","Increased clone duration + titan skip",3,2,2,3,"CloneDmg",9,350,"ShadowCloneSkillDuration|ShadowCloneTitanSkip|ShadowCloneStageSkip|ShadowCloneBossSplash","1,2,3,4,4,5,6,7,8","0,5,7,13,27,50,90,156,258,407","",""],
-["ManaStealSkillBoost","Mana Siphon","Chance to gain additional mana per tap",3,3,2,3,"CloneDmg",15,350,"ManaTapRegenAmount|ManaStealChance|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,1.4,1.72,2.19,2.8,3.55,4.44,5.47,6.64,8.09,9.81,11.8,14.4,17.6,24.3,33.7","",""],
-["ManaMonster","Manni Mana","Chance for mana monster to spawn (gives mana)",3,4,3,20,"MPCapacityBoost",15,800,"ManaMonsterAmount|ManaMonsterSpawnChance|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,1,3,5,7,10,13,16,20,24,29,34,40,48,63,83","",""],
-["BossTimer","Dimensional Shift","Increase active skill effects and duration",3,5,3,20,"CloneSkillBoost",50,800,"ShadowCloneAllSkillBoost|ShadowCloneAllSkillDurationRate|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.2,1.37,1.63,2.01,2.58,3.42,4.69,6.64,9.66,14.4,22.1,34.7,55.6,90.7,150,253,432,745,1290,2270,3980,7180,14900,32100,72600,1.72e5,4.27e5,1.11e6,3.03e6,8.57e6,2.44e7,7.04e7,2.05e8,6.01e8,1.76e9,5.12e9,1.45e10,3.94e10,1.01e11,2.36e11,5.47e11,1.55e12,5.57e12,2.71e13,1.9e14,2.1e15,4.07e16,1.58e18,1.43e20,3.7e22","",""],
-["CritSkillBoost","Lightning Strike","Chance to deal damage equal to percent of monster hp",3,6,3,20,"ManaStealSkillBoost",30,800,"LightningStrikeDamage|LightningStrikeEfficiency|None|LightningStrikeChance","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64","0,0.1,0.16,0.229,2.84e-1,3.3e-1,3.7e-1,4.07e-1,4.41e-1,4.73e-1,5.02e-1,5.3e-1,5.57e-1,5.82e-1,6.06e-1,6.29e-1,6.51e-1,6.73e-1,6.94e-1,7.14e-1,7.33e-1,7.52e-1,7.71e-1,7.94e-1,8.17e-1,8.41e-1,8.65e-1,8.9e-1,9.04e-1,9.18e-1,9.31e-1","0,0.936,0.941,0.944,0.947,0.949,0.951,0.953,0.954,0.956,0.957,0.959,0.96,0.962,0.963,0.964,0.965,0.966,0.967,0.968,0.969,0.97,0.971,0.973,0.974,0.975,0.976,0.977,0.978,0.979,0.98",""],
-["ForbiddenContract","Forbidden Contract","Activate QTE to drain mana for more damage.",3,7,4,50,"ManaMonster",30,6000,"ForbiddenContractMaxDamage|ForbiddenContractManaCostBase|None|ForbiddenContractTimeUntilMaxDamage","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,35,115,652,8780,2.21e5,9.84e6,7.34e8,8.69e10,1.54e13,3.89e15,1.31e18,4.93e20,2.23e23,1.02e26,4.01e28,1.47e31,4.77e33,1.31e36,2.7e38,4.3e40,1.71e43,1.75e46,4.7e49,3.03e53,3.93e57,6.79e61,7.87e65,1.51e71,1.1e78,8.97e86","",""],
-["ShadowCloneMultiCastSkill","Phantom Control","Stackable Shadow Clone",3,8,4,50,"BossTimer",3,6000,"ShadowCloneSkillStacksBonus|ShadowCloneSkillStacks|None|None","20,70,160","0,456,2310,23900","0,1,2,3",""],
-["PuppetMaster","Nightmare Puppeteer","Damage based on Shadow Clone Special Attempts + Special Attempts",3,9,4,50,"CritSkillBoost",30,6000,"ShadowCloneSkillSpecialDamage|ShadowCloneSkillSpecialRate|None|ShadowCloneSkillSpecialChance","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","0,1.02,1.04,1.06,1.07,1.08,1.09,1.1,1.11,1.11,1.12,1.13,1.13,1.14,1.14,1.15,1.16,1.16,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17",""],
-["TerrifyingPact","Terrifying Pact","Reduced Titan Count and increased Effect during Contracts",3,10,5,100,"ForbiddenContract",30,10000,"ForbiddenContractBonusGold|RoyalContractBonusDamage|AnyContractMonsterCount|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,3,16.5,197,8270,8.65e5,2.1e8,1.1e11,1.17e14,2.31e17,7.99e20,4.46e24,3.08e28,2.99e32,3.17e36,2.92e40,2.64e44,2.2e48,1.6e52,8.36e55,3.4e59,1.21e64,5.84e69,6.63e76,2.91e85,7.61e95,1.61e108,2.57e122,1.56e138,6.2e154,3.84e175","0,2.16,7.11,40.4,552,14300,6.69e5,5.37e7,7.03e9,1.43e12,4.28e14,1.8e17,8.75e19,5.41e22,3.55e25,2.12e28,1.24e31,6.92e33,3.49e36,1.4e39,4.7e41,7.21e44,6.86e48,5.96e53,6.69e59,1.31e67,5.56e75,4.87e85,5.44e96,2.26e108,8.11e122",""],
-["OfflineGold","Master Thief","All Gold / Jackpot Gold (Change to AG and JC)",4,0,1,0,"",60,200,"GoldAll|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.6,2.82,6.51,25.4,126,780,5990,56300,6.38e5,8.65e6,1.38e8,2.57e9,5.51e10,1.34e12,3.66e13,1.11e15,3.66e16,1.31e18,4.97e19,1.99e21,8.28e22,3.53e24,1.52e26,6.56e27,2.78e29,1.15e31,4.53e32,1.69e34,5.88e35,5.75e37,2.09e40,9.46e42,5.42e45,3.57e48,2.87e51,1.88e54,9.87e56,4.09e59,1.27e62,2.76e64,3.86e66,3.09e68,3.59e70,6.26e72,1.69e75,7.24e77,5.79e80,9.17e83,3.06e87,2.37e91,4.51e95,2.32e100,3.55e105,1.83e111,3.58e117,3.02e124,1.28e132,3.2e140,5.68e149,8.59e159","",""],
-["CritSkillBoostDmg","Assassinate","Deadly Strike damage / duration boost",4,1,2,3,"OfflineGold",50,400,"CritBoostSkillAmount|CritBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.45,3.21,9.05,32.1,141,760,4960,38700,3.57e5,3.83e6,4.73e7,6.63e8,1.04e10,1.81e11,3.44e12,7.02e13,1.52e15,3.47e16,8.17e17,1.96e19,4.74e20,1.3e22,7.66e23,5.31e25,4.7e27,5e29,6.75e31,1.07e34,2.06e36,4.35e38,8.66e40,1.62e43,2.76e45,4.12e47,5.01e49,4.55e51,2.74e53,1.26e55,8.49e56,8.56e58,1.33e61,4.82e63,4.67e66,1.45e70,1.7e74,9.57e78,3.35e84,1.01e91,3.66e98,2.42e107","",""],
-["UltraDagger","Summon Dagger","Dagger QTE to deal damage and cooldown and titan skip",4,2,2,3,"OfflineGold",50,400,"UltraDaggerDamage|UltraDaggerCooldown|UltraDaggerTitanSkip|UltraDaggerCount","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.6,2.91,6.32,16.3,49.6,175,716,3340,17700,1.05e5,6.9e5,5e6,3.95e7,3.36e8,3.06e9,2.94e10,2.95e11,3.08e12,3.29e13,3.57e14,3.89e15,4.67e16,9.91e17,2.38e19,6.87e20,2.28e22,9.01e23,4.04e25,2.08e27,1.15e29,6.11e30,3.09e32,1.46e34,6.22e35,2.28e37,6.7e38,1.45e40,2.57e41,6.02e42,1.92e44,8.45e45,7.01e47,1.22e50,5.05e52,5.7e55,2.08e59,3e63,2.16e68,1.01e74,4.18e80","",""],
-["Cloaking","Cloaking","Killing bosses has a chance to skip stages.",4,3,2,3,"OfflineGold",9,400,"CloakedSkipChance|CloakedSkipAmount|None|CloakedStageDuration","1,2,3,4,4,5,6,7,8","0,0.03,0.06,0.12,1.7e-1,2.1e-1,2.6e-1,3e-1,3.5e-1,4e-1","",""],
-["Backstab","Backstab","Crit Damage during Deadly Strike",4,4,3,20,"CritSkillBoostDmg",50,900,"CritBoostSkillCritDamage|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.4,2.54,5.54,14.3,43.8,156,647,3080,16700,1.02e5,6.95e5,5.26e6,4.38e7,3.97e8,3.87e9,4.04e10,4.47e11,5.18e12,6.23e13,7.72e14,9.75e15,1.39e17,3.72e18,1.17e20,4.63e21,2.21e23,1.34e25,9.87e26,9.04e28,9.74e30,1.09e33,1.27e35,1.56e37,1.98e39,2.5e41,3.02e43,3.28e45,2.95e47,2e49,9.22e50,4.07e52,4.38e54,1.4e57,1.72e60,1.11e64,5.52e68,3.43e74,4.79e81,3.08e90,2.23e101","",""],
-["PoisonedBlade","Poison Edge","Daggers cause Titans to take more damage.",4,5,3,20,"UltraDagger",40,900,"UltraDaggerPoisonBoost|UltraDaggerCount|UltraDaggerStageSkip|UltraDaggerPoisonMaxCount","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,1.45,2.63,5.71,14.6,43.9,152,602,2700,13500,75100,4.55e5,2.99e6,2.09e7,1.55e8,1.2e9,9.55e9,7.77e10,6.36e11,5.18e12,4.15e13,3.23e14,2.63e15,3.29e16,4.28e17,6.01e18,8.65e19,1.29e21,1.86e22,2.56e23,3.12e24,4.17e25,5.65e26,7.87e27,2.06e29,1.15e31,1.65e33,7.45e35,1.42e39,1.57e43,1.54e48","",""],
-["MultiMonsters","Ambush","Increased multi spawn chance",4,6,3,20,"Cloaking",50,900,"MultiMonstersGold|MultiMonstersMaxCount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,3.4,10.3,40.3,199,1220,9300,86300,9.63e5,1.28e7,1.99e8,3.59e9,7.39e10,1.72e12,4.46e13,1.27e15,3.94e16,1.3e18,4.56e19,1.66e21,6.23e22,2.77e24,3.04e26,4.18e28,8e30,2.01e33,7.08e35,3.28e38,2.08e41,1.67e44,1.4e47,1.26e50,1.22e53,1.23e56,1.24e59,1.17e62,9.43e64,5.83e67,2.42e70,5.74e72,1.28e75,1.03e78,3.88e81,1.01e86,2.79e91,1.43e98,2.7e106,4.35e116,1.67e129,5.43e144","",""],
-["GuidedBlade","Deadly Focus","Stackable Deadly Strike",4,7,4,50,"Backstab",3,5000,"CritBoostSkillStacksBonus|CritBoostSkillStacks|None|None","20,70,160","0,4560,19400,157000","0,1,2,3",""],
-["CriticalHit","Weakpoint Throw","Unlock Blade Stream Spell",4,8,4,50,"PoisonedBlade",30,5000,"StreamOfBladesSkillAmount|UltraDaggerTargetDamage|StreamOfBladesDuration|UltraDaggerTargetDuration","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.6,5.28,29.8,401,10100,4.5e5,3.35e7,3.97e9,7.05e11,1.78e14,6.01e16,2.26e19,1.02e22,4.65e24,1.83e27,6.71e29,2.18e32,6.01e34,1.23e37,1.97e39,7.79e41,8e44,2.15e48,1.38e52,1.8e56,3.11e60,3.6e64,6.9e69,5.02e76,4.1e85","0,1.7,3.32,6.44,15.1,39.1,111,346,1160,4230,16600,69300,3e5,1.39e6,6.65e6,3.2e7,1.59e8,8.22e8,4.4e9,2.37e10,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11",""],
-["LoadedDice","Loaded Dice","All Gold / Probabilities during Hayst",4,9,4,50,"MultiMonsters",30,5000,"AllProbabilityBoostDuringHayst|GoldAll|HaystMonsterSpawnChance|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.01,1.022,1.03,1.037,1.044,1.049,1.054,1.058,1.062,1.066,1.069,1.072,1.075,1.078,1.08,1.083,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085","0,1.3,7.15,84.8,3480,3.49e5,7.91e7,3.74e10,3.43e13,5.6e16,1.51e20,6.2e23,2.95e27,1.83e31,1.15e35,5.88e38,2.71e42,1.05e46,3.21e49,6.45e52,9.05e55,4.65e59,9.33e63,7.39e68,2.04e74,1.53e80,1.74e86,1.11e92,3.91e99,2.48e109,1.34e122",""],
-["PhantomBlades","Phantom Blades","Extra Dagger Damage",4,10,5,100,"GuidedBlade",30,9000,"UltraDaggerDamage|RogueActiveSkillCap|StreamOfBladesCooldownReduction|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.76,10.5,129,6550,8.64e5,2.76e8,1.99e11,2.97e14,8.62e17,4.47e21,3.85e25,3.85e29,5.54e33,9.34e37,1.36e42,1.83e46,2.4e50,2.59e54,1.98e58,1.22e62,7.63e66,7.34e72,1.88e80,2.24e89,1.89e100,1.58e113,1.25e128,4.45e144,1.1e162,6.83e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5",""],
-["StreamOfBladesMultiCastSkill","Mark of Death","Stackable Blade Stream",4,11,5,100,"CriticalHit",3,9000,"StreamOfBladesSkillStacksBonus|StreamOfBladesSkillStacks|None|None","20,70,160","0,127,1130,26500","0,1,2,3",""],
-["QuickFortune","Quick Fortune","Hayst Power Up",4,12,5,100,"LoadedDice",30,9000,"CloakedSkipChanceBoostDuringHayst|AllGoldDuringHayst|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,0.005,0.01,0.015,2e-2,2.5e-2,3e-2,3.5e-2,4e-2,4.5e-2,5e-2,5.5e-2,6e-2,6.5e-2,7e-2,7.5e-2,8e-2,8.5e-2,9e-2,9.5e-2,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1","0,1.3,7.15,85.3,3580,3.75e5,9.1e7,4.78e10,5.06e13,1e17,3.46e20,1.93e24,1.33e28,1.3e32,1.37e36,1.26e40,1.14e44,9.54e47,6.94e51,3.62e55,1.47e59,5.24e63,2.53e69,2.87e76,1.26e85,3.3e95,6.98e107,1.11e122,6.77e137,2.69e154,1.67e175",""],
-["Transmutation","Transmutation","Inscreased All Gold and Jackpot Gold",5,0,1,0,"",60,8000,"JackpotGold|JackpotGoldChance|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.3,2.29,5.29,20.6,102,634,4870,45700,5.19e5,7.03e6,1.12e8,2.09e9,4.47e10,1.09e12,2.97e13,8.98e14,2.97e16,1.06e18,4.04e19,1.62e21,6.73e22,2.87e24,1.24e26,5.33e27,2.26e29,9.31e30,3.68e32,1.37e34,4.78e35,4.67e37,1.69e40,7.68e42,4.4e45,2.9e48,2.33e51,1.52e54,8.02e56,3.32e59,1.03e62,2.24e64,3.13e66,2.51e68,2.92e70,5.09e72,1.37e75,5.88e77,4.7e80,7.45e83,2.49e87,1.92e91,3.67e95,1.89e100,2.89e105,1.48e111,2.91e117,2.45e124,1.04e132,2.6e140,4.61e149,6.98e159","0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35",""],
-["GoldGun","Gold Gun","Unlocks Gold Gun and increases Gold Gun Damage and Gold Gun titan skip",5,1,2,3,"Transmutation",50,8000,"GoldGunDamage|GoldGunTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.55,2.81,6.12,15.8,48,170,694,3240,17100,1.02e5,6.69e5,4.85e6,3.82e7,3.26e8,2.96e9,2.85e10,2.86e11,2.98e12,3.19e13,3.46e14,3.77e15,4.52e16,9.6e17,2.31e19,6.65e20,2.21e22,8.73e23,3.91e25,2.01e27,1.12e29,5.92e30,2.99e32,1.41e34,6.03e35,2.21e37,6.49e38,1.41e40,2.49e41,5.84e42,1.86e44,8.19e45,6.79e47,1.18e50,4.89e52,5.52e55,2.02e59,2.91e63,2.1e68,9.81e73,4.05e80","",""],
-["ChestGold","Chesterson Incense","Boost to chesterson gold / chesterton chance",5,2,2,3,"Transmutation",50,8000,"ChestAmount|ChestersonGoldStageAmount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.8,4.22,12.8,49.7,243,1480,11000,99500,1.07e6,1.37e7,2.02e8,3.42e9,6.54e10,1.39e12,3.26e13,8.28e14,2.24e16,6.37e17,1.88e19,5.66e20,1.72e22,5.98e23,4.7e25,4.42e27,5.38e29,8e31,1.53e34,3.5e36,9.75e38,3.03e41,8.79e43,2.38e46,5.87e48,1.25e51,2.15e53,2.69e55,2.18e57,1.32e59,1.2e61,1.68e63,3.75e65,2.06e68,3.27e71,1.8e75,4.12e79,5.07e84,4.42e90,3.85e97,4.85e105,1.37e115","",""],
-["MidasSkillBoost","Midas Ultimate","HoM multiplier + fairy gold mult",5,3,2,3,"Transmutation",50,8000,"HandOfMidasSkillAmount|HandOfMidasSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.51,3.54,10.7,41.7,204,1240,9240,83500,9.01e5,1.15e7,1.69e8,2.87e9,5.49e10,1.17e12,2.74e13,6.94e14,1.88e16,5.35e17,1.58e19,4.75e20,1.44e22,5.02e23,3.95e25,3.71e27,4.51e29,6.71e31,1.28e34,2.93e36,8.18e38,2.54e41,7.37e43,2e46,4.93e48,1.05e51,1.8e53,2.26e55,1.83e57,1.11e59,1e61,1.41e63,3.14e65,1.73e68,2.74e71,1.51e75,3.46e79,4.25e84,3.71e90,3.23e97,4.07e105,1.15e115","",""],
-["MagnumOpus","Magnum Opus","Unlocks Mangum Opus and increases Magnum Opus Damage and Magnum Opus Duration",5,4,3,20,"GoldGun",50,8000,"MagnumOpusDamage|GoldGunStageSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.5,2.72,5.93,15.4,46.9,168,694,3300,17800,1.09e5,7.45e5,5.64e6,4.69e7,4.25e8,4.15e9,4.33e10,4.78e11,5.54e12,6.68e13,8.27e14,1.04e16,1.49e17,3.99e18,1.25e20,4.96e21,2.37e23,1.44e25,1.06e27,9.69e28,1.04e31,1.16e33,1.36e35,1.67e37,2.12e39,2.68e41,3.24e43,3.51e45,3.16e47,2.15e49,9.88e50,4.36e52,4.69e54,1.5e57,1.84e60,1.19e64,5.91e68,3.67e74,5.13e81,3.3e90,2.38e101","",""],
-["LovePotion","Love Potion","Increases MultiMonsters Chance and Special Titan Spawn Chance",5,5,3,20,"ChestGold",9,8000,"SpecialTitanSpawnChance|MultiMonsters|None|None","1,2,3,4,4,5,6,7,8","0,1.02,1.04,1.06,1.09,1.11,1.13,1.15,1.17,1.2","",""],
-["HandOfMidasMultiCastSkillBoost","Midas Overflow","Stackable Hand of Midas",5,6,3,20,"MidasSkillBoost",3,8000,"HandOfMidasSkillStacksBonus|HandOfMidasSkillStacks|None|None","20,70,160","0,1220,7160,92000","0,1,2,3",""],
-["AuricShot","Auric Shot","Increased Gold Gun and Gold Gun Charge Boost",5,7,4,50,"MagnumOpus",30,8000,"GoldGunDamage|MagnumOpusDuration|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2.8,9.23,52.1,703,17700,7.87e5,5.87e7,6.95e9,1.23e12,3.11e14,1.05e17,3.95e19,1.78e22,8.14e24,3.21e27,1.17e30,3.82e32,1.05e35,2.16e37,3.44e39,1.36e42,1.4e45,3.76e48,2.42e52,3.14e56,5.44e60,6.3e64,1.21e70,8.78e76,7.17e85","",""],
-["KratosSummon","Sprouting Salts","Increased Kratos Damage and Kratos Stack and Kratos Spawn Chance",5,8,4,50,"LovePotion",30,8000,"KratosMonsterBonusAmount|KratosMonsterStacks|KratosMonsterSpawnChance|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3.5,3.75,4.16,4.84,5.86,7.32,9.44,12.5,16.9,23.5,33,46.8,67.1,96.2,137,193,272,378,517,697,991,1490,2370,3970,6940,12300,21400,43700,1.11e5,3.7e5","0,2,3,3,4,5,6,6,7,8,9,9,10,11,12,12,13,14,15,15,16,16,16,16,16,16,16,16,16,16,16",""],
-["RoyalContract","Royal Contract","Activate QTE to drain mana for more gold.",5,9,4,50,"HandOfMidasMultiCastSkillBoost",30,8000,"RoyalContractMaxGold|RoyalContractManaCostBase|None|RoyalContractTimeUntilMaxGold","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,10,55,652,26800,2.68e6,6.08e8,2.88e11,2.64e14,4.31e17,1.16e21,4.77e24,2.27e28,1.41e32,8.86e35,4.53e39,2.08e43,8.07e46,2.47e50,4.96e53,6.96e56,3.58e60,7.18e64,5.68e69,1.57e75,1.18e81,1.34e87,8.54e92,3.01e100,1.91e110,1.03e123","",""],
-["ExplosivesExpert","Explosives Expert","Unlocks the Golden Missile Spell",5,10,5,100,"AuricShot",9,10000,"GoldenMissileSkillCooldown|GoldenMissileStageSkip|None|None","1,2,3,4,4,5,6,7,8","0,10,20,40,59,74,90,105,121,136","",""],
-["PhilosophersFlux","Philosophers Flux","Extra Damage From Snap",5,11,5,100,"KratosSummon",30,10000,"BossDamageDuringSnap|GoldCooldownMultDuringSnap|TitanDamage|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,2.29,7.55,42.9,587,15200,7.11e5,5.7e7,7.47e9,1.52e12,4.55e14,1.91e17,9.29e19,5.74e22,3.77e25,2.25e28,1.32e31,7.35e33,3.71e36,1.48e39,4.99e41,7.65e44,7.28e48,6.33e53,7.1e59,1.39e67,5.9e75,5.17e85,5.78e96,2.4e108,8.61e122","","0,2.29,7.55,42.9,587,15200,7.11e5,5.7e7,7.47e9,1.52e12,4.55e14,1.91e17,9.29e19,5.74e22,3.77e25,2.25e28,1.32e31,7.35e33,3.71e36,1.48e39,4.99e41,7.65e44,7.28e48,6.33e53,7.1e59,1.39e67,5.9e75,5.17e85,5.78e96,2.4e108,8.61e122"],
-["AlchemistMastery","Ancient Mastery","Extra Duration to contracts",5,12,5,100,"RoyalContract",30,10000,"AlchemistBonusBoost|AlchemistActiveSkillCap|ContractActivationBonusTime|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.67,4.79,21,211,3730,1.11e5,5.31e6,3.92e8,4.26e10,6.53e12,1.35e15,3.04e17,8.48e19,2.6e22,7.3e24,1.96e27,5.18e29,1.22e32,2.35e34,3.99e36,2.64e39,8.74e42,1.99e47,4.34e52,1.16e59,4.64e66,2.69e75,1.47e85,2.5e95,1.65e108","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5",""]
+["TapDmg","Knight's Valor","Increased tap damage",0,0,1,0,"",60,0,"TapDamage|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.2,1.79,3.2,8.31,25.5,91.4,381,1830,10000,62000,4.31e5,3.34e6,2.85e7,2.66e8,2.69e9,2.93e10,3.39e11,4.14e12,5.29e13,7.01e14,9.53e15,1.32e17,1.84e18,2.56e19,3.53e20,4.76e21,6.24e22,7.86e23,9.43e24,2.33e26,1.44e28,1.05e30,8.91e31,8.38e33,9.06e35,8.46e37,6.8e39,4.62e41,2.56e43,1.11e45,3.52e46,7.57e47,2.11e49,7.83e50,3.94e52,2.74e54,2.95e56,5.13e58,1.5e61,7.91e63,7.84e66,1.56e70,6.64e73,6.6e77,1.67e82,1.18e87,2.58e92,1.95e98,5.81e104,7.76e111","","",0],
+["TapDmgFromHelpers","Chivalric Order","Increased tap damage from heroes",0,1,2,3,"TapDmg",50,250,"TapDamageFromHelpersMult|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.2,2.18,4.74,12.2,37.2,131,537,2510,13300,78600,5.18e5,3.75e6,2.96e7,2.52e8,2.29e9,2.2e10,2.22e11,2.31e12,2.47e13,2.68e14,2.92e15,3.5e16,7.43e17,1.79e19,5.15e20,1.71e22,6.76e23,3.03e25,1.56e27,8.65e28,4.58e30,2.31e32,1.09e34,4.67e35,1.71e37,5.03e38,1.09e40,1.93e41,4.52e42,1.44e44,6.34e45,5.26e47,9.13e49,3.79e52,4.28e55,1.56e59,2.25e63,1.62e68,7.6e73,3.14e80","","",0],
+["BurstSkillBoost","Angelic Radiance","Increased damage and titan skip",0,2,2,3,"TapDmg",50,250,"BurstDamageSkillAmount|BurstSkillTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,2,3.63,7.9,20.4,61.9,219,895,4180,22100,1.31e5,8.63e5,6.25e6,4.93e7,4.2e8,3.82e9,3.67e10,3.69e11,3.85e12,4.11e13,4.46e14,4.86e15,5.84e16,1.24e18,2.98e19,8.59e20,2.85e22,1.13e24,5.05e25,2.6e27,1.44e29,7.64e30,3.86e32,1.82e34,7.78e35,2.85e37,8.38e38,1.81e40,3.21e41,7.53e42,2.4e44,1.06e46,8.76e47,1.52e50,6.31e52,7.13e55,2.61e59,3.75e63,2.7e68,1.27e74,5.23e80","0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,50,52,54,56,58,60,62,64,65,66,67,68,69,70,71,72,73,74,75,75,75,75,75,75,75,75,75,75,75,75,75,75,75,75","",0],
+["FairyGold","Will of Midas","Increased fairy gold",0,3,2,3,"TapDmg",50,250,"FairyGold|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.6,3.75,11.4,44.2,216,1310,9790,88500,9.55e5,1.21e7,1.79e8,3.04e9,5.81e10,1.24e12,2.9e13,7.36e14,1.99e16,5.66e17,1.67e19,5.03e20,1.53e22,5.32e23,4.18e25,3.93e27,4.78e29,7.11e31,1.36e34,3.11e36,8.67e38,2.69e41,7.81e43,2.12e46,5.22e48,1.11e51,1.91e53,2.39e55,1.94e57,1.17e59,1.06e61,1.49e63,3.33e65,1.83e68,2.9e71,1.6e75,3.66e79,4.51e84,3.93e90,3.42e97,4.31e105,1.22e115","","",0],
+["HeavyStrikes","Cleaving Strike","Increased max critical damage",0,4,3,20,"TapDmgFromHelpers",50,500,"CritDamage|CritChance|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.4,2.54,5.54,14.3,43.8,156,647,3080,16700,1.02e5,6.95e5,5.26e6,4.38e7,3.97e8,3.87e9,4.04e10,4.47e11,5.18e12,6.23e13,7.72e14,9.75e15,1.39e17,3.72e18,1.17e20,4.63e21,2.21e23,1.34e25,9.87e26,9.04e28,9.74e30,1.09e33,1.27e35,1.56e37,1.98e39,2.5e41,3.02e43,3.28e45,2.95e47,2e49,9.22e50,4.07e52,4.38e54,1.4e57,1.72e60,1.11e64,5.52e68,3.43e74,4.79e81,3.08e90,2.23e101","0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3","",0],
+["BurstSkillMana","Rejuvenation","Heavenly Strike mana decrease and titan skip",0,5,3,20,"BurstSkillBoost",9,500,"BurstDamageSkillManaMult|BurstSkillStageSkip|None|None","1,2,3,4,4,5,6,7,8","1,0.94,0.9,0.9,8.7e-1,8.5e-1,8.2e-1,8e-1,7.7e-1,7.5e-1","0,7,14,21,27,33,39,45,51,57","",0],
+["FairyChance","Fairy Charm","Multi-fairy spawn bonus + lower fairy spawn cooldown",0,6,3,20,"FairyGold",9,500,"FairySpawnChance|FairyCooldown|None|None","1,2,3,4,4,5,6,7,8","0,0.04,0.1,0.28,5.5e-1,8.2e-1,1.17,1.61,2.14,2.75","0,3.6,6.4,12.6,19.7,26,33.4,41.5,50.4,60","",0],
+["Frenzy","Barbaric Fury","Bonus tap attacks per second / increased tap damage",0,7,4,50,"HeavyStrikes",30,6000,"ActiveTapDamage|FrenzyCount|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","0,1,3,4,6,7,9,10,12,13,15,16,18,19,21,22,24,25,27,28,30,30,30,30,30,30,30,30,30,30,30","",0],
+["BurstDamageMultiCastSkill","Divine Wrath","Stackable Heavenly Strike",0,8,4,50,"BurstSkillMana",3,6000,"BurstDamageSkillStacksBonus|BurstDamageSkillStacks|None|None","20,70,160","0,456,2600,31900","0,1,2,3","",0],
+["TwilightGathering","Twilight Gathering","Twilight Damage boost + spawns Fairies",0,9,4,50,"FairyChance",30,6000,"TwilightFairySkillAmount|TwilightFairySkillDuration|TwilightFairySpawnChance|TwilightFairyStageSkip","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","0,3,13,27,52,85,127,179,240,310,391,482,582,692,810,935,1028,1101,1154,1177,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200","0,0.27,0.89,1.25,1.6,1.9,2.17,2.41,2.64,2.85,3.05,3.24,3.42,3.59,3.69,3.77,3.85,3.93,4.01,4.09,4.17,4.17,4.17,4.17,4.17,4.17,4.17,4.17,4.17,4.17,4.17",25],
+["TwilightBell","Twilight Bell","HS Spawn Twilight Fairies",0,11,5,100,"BurstDamageMultiCastSkill",30,9000,"TwilightFairySkillAmount|KnightActiveSkillCap|TwilightFairySpawnChanceOnBurstDamage|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.73,10.4,127,6440,8.5e5,2.72e8,1.95e11,2.93e14,8.48e17,4.4e21,3.78e25,3.79e29,5.45e33,9.19e37,1.34e42,1.8e46,2.36e50,2.55e54,1.95e58,1.2e62,7.5e66,7.22e72,1.85e80,2.2e89,1.86e100,1.55e113,1.23e128,4.37e144,1.08e162,6.72e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5","0,0.456,0.932,1.143,1.326,1.47,1.592,1.695,1.79,1.875,1.952,2.025,2.091,2.153,2.189,2.217,2.245,2.273,2.301,2.328,2.355,2.355,2.355,2.355,2.355,2.355,2.355,2.355,2.355,2.355,2.355",0],
+["TwilightGatheringMultiCastSkill","Eventide Afterglow","Stackable Twilight Fairy",0,12,5,100,"TwilightGathering",3,9000,"TwilightFairySkillStacksBonus|TwilightFairySkillStacks|TwilightFairyGloomBonusDamage|None","20,70,160","0,127,1140,27000","0,1,2,3","0,1.03e10,1.23e15,1.07e20",0],
+["PetDmg","Pet Evolution","Increased pet damage",1,0,1,0,"",60,60,"PetDamage|PetTapCountToAttack|None|PetAutoAttackEnabledOverride","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.65,2.46,4.41,11.4,35,126,523,2510,13700,85200,5.93e5,4.59e6,3.92e7,3.66e8,3.7e9,4.03e10,4.66e11,5.7e12,7.28e13,9.64e14,1.31e16,1.81e17,2.53e18,3.52e19,4.85e20,6.55e21,8.58e22,1.08e24,1.3e25,3.21e26,1.99e28,1.44e30,1.23e32,1.15e34,1.25e36,1.16e38,9.35e39,6.35e41,3.52e43,1.53e45,4.84e46,1.04e48,2.91e49,1.08e51,5.41e52,3.77e54,4.06e56,7.05e58,2.06e61,1.09e64,1.08e67,2.14e70,9.12e73,9.08e77,2.3e82,1.62e87,3.55e92,2.68e98,7.99e104,1.07e112","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15","",1],
+["FireTapSkillBoost","Summon Inferno","Increased Fire Sword damage",1,1,2,3,"PetDmg",50,300,"TapBoostSkillAmount|TapBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.4,2.54,5.53,14.3,43.4,153,626,2920,15500,91700,6.04e5,4.38e6,3.45e7,2.94e8,2.67e9,2.57e10,2.59e11,2.69e12,2.88e13,3.12e14,3.4e15,4.09e16,8.67e17,2.08e19,6.01e20,1.99e22,7.89e23,3.53e25,1.82e27,1.01e29,5.35e30,2.7e32,1.28e34,5.44e35,2e37,5.87e38,1.27e40,2.25e41,5.27e42,1.68e44,7.4e45,6.13e47,1.07e50,4.42e52,4.99e55,1.82e59,2.63e63,1.89e68,8.86e73,3.66e80","0,1,2,4,8,12,19,26,35,46,58,73,89,107,128,150,175,203,232,265,300,337,379,435,498,541,584,616,634,650,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664","",0],
+["PetGoldQTE","Heart of Gold","Give multiple of monster gold drop QTE",1,2,2,3,"PetDmg",50,300,"GoldBoss|PetGoldQTECooldown|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,2,4.69,14.2,55.2,270,1640,12200,1.11e5,1.19e6,1.52e7,2.24e8,3.8e9,7.27e10,1.55e12,3.63e13,9.2e14,2.49e16,7.08e17,2.09e19,6.29e20,1.91e22,6.65e23,5.23e25,4.91e27,5.98e29,8.89e31,1.7e34,3.89e36,1.08e39,3.36e41,9.77e43,2.65e46,6.52e48,1.39e51,2.39e53,2.99e55,2.42e57,1.46e59,1.33e61,1.86e63,4.16e65,2.29e68,3.63e71,1.99e75,4.58e79,5.63e84,4.91e90,4.28e97,5.39e105,1.52e115","0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30","",0],
+["PetEquipmentBoost","Companion Warfare","Increased Equipment Pets Effect",1,3,2,3,"PetDmg",50,300,"CompanionDamage|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.45,2.63,5.73,14.8,44.9,159,649,3030,16000,95000,6.26e5,4.53e6,3.58e7,3.05e8,2.77e9,2.66e10,2.68e11,2.79e12,2.98e13,3.23e14,3.52e15,4.23e16,8.98e17,2.16e19,6.22e20,2.06e22,8.17e23,3.66e25,1.88e27,1.05e29,5.54e30,2.8e32,1.32e34,5.64e35,2.07e37,6.08e38,1.32e40,2.33e41,5.46e42,1.74e44,7.66e45,6.35e47,1.1e50,4.58e52,5.17e55,1.89e59,2.72e63,1.96e68,9.18e73,3.79e80","","",0],
+["PetBonusBoost","Ember Arts","Stackable Fire Sword",1,4,3,20,"FireTapSkillBoost",40,600,"PetDamage|TapBoostSkillAmount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,1.36,2.47,5.36,13.7,41.1,143,565,2530,12700,70400,4.27e5,2.8e6,1.96e7,1.45e8,1.12e9,8.96e9,7.28e10,5.97e11,4.86e12,3.9e13,3.03e14,2.47e15,3.08e16,4.02e17,5.64e18,8.12e19,1.21e21,1.74e22,2.4e23,2.92e24,3.91e25,5.3e26,7.38e27,1.93e29,1.08e31,1.54e33,6.99e35,1.33e39,1.48e43,1.44e48","0,1.1,1.63,2.39,3.63,5.74,9.42,16.1,28.5,52.2,98.9,194,393,821,1770,3930,8970,21100,51000,1.27e5,3.23e5,8.46e5,2.37e6,8.75e6,3.56e7,1.65e8,8.67e8,5.34e9,3.83e10,3.29e11,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12,3.36e12","",0],
+["PetQTE","Lightning Burst","Increased pet QTE damage / Pet titan skip",1,5,3,20,"PetGoldQTE",50,600,"PetAttackQTEDamage|PetAttackTitanSkip|PetQTEStageSkip|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,2.63,5.74,14.9,45.4,162,671,3190,17300,1.05e5,7.2e5,5.45e6,4.54e7,4.11e8,4.01e9,4.19e10,4.63e11,5.36e12,6.45e13,8e14,1.01e16,1.44e17,3.85e18,1.21e20,4.79e21,2.29e23,1.39e25,1.02e27,9.37e28,1.01e31,1.12e33,1.32e35,1.62e37,2.05e39,2.59e41,3.13e43,3.39e45,3.05e47,2.07e49,9.55e50,4.21e52,4.53e54,1.45e57,1.78e60,1.15e64,5.72e68,3.55e74,4.96e81,3.19e90,2.3e101","0,2,4,6,8,10,12,14,16,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40","0,2,4,6,7,8,8,9,9,10,10,11,11,12,12,13,13,14,14,15,15,16,16,17,17,18,18,19,19,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20",0],
+["CombatTechniques","Combat Techniques","Increased Equipment Pets Effect",1,6,3,20,"PetEquipmentBoost",50,600,"EquipmentPetEffect|ActivePetLevel|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.03,1.17,1.38,1.69,2.14,2.81,3.8,5.3,7.59,11.1,16.8,25.8,40.5,64.7,105,173,289,486,826,1410,2420,4260,8570,17800,39000,88900,2.13e5,5.31e5,1.39e6,3.76e6,1.02e7,2.82e7,7.86e7,2.2e8,6.16e8,1.71e9,4.63e9,1.21e10,2.96e10,6.69e10,1.5e11,4.05e11,1.38e12,6.28e12,4.06e13,4.05e14,6.92e15,2.29e17,1.72e19,3.51e21","0,0.01,0.02,0.02,0.03,0.04,0.04,0.05,0.06,0.06,0.07,0.08,0.08,0.09,0.1,0.1,0.11,0.11,0.12,0.13,0.13,0.14,0.15,0.15,0.16,0.17,0.17,0.18,0.19,0.19,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2","",0],
+["TapBoostMultiCastSkill","Volcanic Eruption","Increased Fire Sword Stack Damage",1,7,4,50,"PetBonusBoost",3,5000,"TapBoostSkillStacksBonus|TapBoostSkillStacks|None|None","20,70,160","0,456,2310,23900","0,1,2,3","",0],
+["BossDmgQTE","Flash Zip","Pet Boss damage QTE",1,8,4,50,"PetQTE",30,5000,"PetBossQTEDamage|PetQTECooldownMult|PetAttackStageSkip|PetBossQTEDuration","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2,6.59,37.2,502,12600,5.62e5,4.19e7,4.96e9,8.82e11,2.22e14,7.51e16,2.82e19,1.27e22,5.81e24,2.29e27,8.39e29,2.73e32,7.51e34,1.54e37,2.46e39,9.74e41,1e45,2.69e48,1.73e52,2.24e56,3.88e60,4.5e64,8.63e69,6.27e76,5.12e85","0,0.993,0.981,0.971,0.963,0.955,0.948,0.942,0.937,0.931,0.927,0.922,0.918,0.914,0.91,0.906,0.903,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9","0,2,4,6,8,10,11,12,13,14,15,16,16,17,17,18,18,19,19,20,20,20,20,20,20,20,20,20,20,20,20",30],
+["DualPetBoost","Summoning Circle","Increased Dual Pet Damage",1,9,4,50,"CombatTechniques",30,5000,"DualPetAmount|DualPetDuration|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3.1,10.2,57.7,778,19600,8.71e5,6.5e7,7.69e9,1.37e12,3.44e14,1.16e17,4.37e19,1.97e22,9.01e24,3.55e27,1.3e30,4.23e32,1.16e35,2.39e37,3.81e39,1.51e42,1.55e45,4.16e48,2.68e52,3.48e56,6.02e60,6.97e64,1.34e70,9.72e76,7.94e85","0,1,11,26,51,85,127,179,240,310,391,482,582,692,810,935,1028,1101,1154,1177,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200","",0],
+["SummonerAutoTap","Echoflurry Onslaught","PET Auto-tapper",1,10,5,100,"TapBoostMultiCastSkill",30,9000,"PetDamage|SummonerActiveSkillCap|AutoTapCount|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.76,10.5,129,6550,8.64e5,2.76e8,1.99e11,2.97e14,8.62e17,4.47e21,3.85e25,3.85e29,5.54e33,9.34e37,1.36e42,1.83e46,2.4e50,2.59e54,1.98e58,1.22e62,7.63e66,7.34e72,1.88e80,2.24e89,1.89e100,1.58e113,1.25e128,4.45e144,1.1e162,6.83e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5","0,1,2,3,4,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,10,10,10,10,10,10,10,10",0],
+["DualPetMultiCast","Burning Passion","Stackable Dual Pet",1,12,5,100,"DualPetBoost",3,9000,"DualPetSkillStacksBonus|DualPetSkillStacks|None|None","20,70,160","0,127,1220,32000","0,1,2,3","",0],
+["AllHelperDmg","Master Commander","Increased damge to all hero types",2,0,1,0,"",60,60,"AllHelperDamage|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.2,1.79,3.2,8.31,25.5,91.4,381,1830,10000,62000,4.31e5,3.34e6,2.85e7,2.66e8,2.69e9,2.93e10,3.39e11,4.14e12,5.29e13,7.01e14,9.53e15,1.32e17,1.84e18,2.56e19,3.53e20,4.76e21,6.24e22,7.86e23,9.43e24,2.33e26,1.44e28,1.05e30,8.91e31,8.38e33,9.06e35,8.46e37,6.8e39,4.62e41,2.56e43,1.11e45,3.52e46,7.57e47,2.11e49,7.83e50,3.94e52,2.74e54,2.95e56,5.13e58,1.5e61,7.91e63,7.84e66,1.56e70,6.64e73,6.6e77,1.67e82,1.18e87,2.58e92,1.95e98,5.81e104,7.76e111","","",0],
+["HelperBoost","Tactical Insight","Unlockable skill boost for heroes",2,1,2,3,"AllHelperDmg",30,300,"HelperMultiplicativeSkillBoost|HelperAdditiveSkillBoost|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64","0,0.0032,0.0081,0.0163,2.64e-2,3.79e-2,5.07e-2,6.45e-2,7.93e-2,9.49e-2,1.11e-1,1.29e-1,1.47e-1,1.65e-1,1.84e-1,2.04e-1,2.24e-1,2.45e-1,2.67e-1,2.89e-1,3.11e-1,3.34e-1,3.58e-1,3.81e-1,4.06e-1,4.3e-1,4.56e-1,4.81e-1,5.07e-1,5.33e-1,5.6e-1","0,0.02,0.025,0.033,0.043,0.053,0.064,0.075,0.088,0.101,0.114,0.128,0.142,0.157,0.172,0.187,0.203,0.218,0.235,0.251,0.268,0.285,0.303,0.32,0.338,0.356,0.375,0.393,0.412,0.431,0.45","",0],
+["HelperDmgSkillBoost","Heroic Might","War Cry damage / duration",2,2,2,3,"AllHelperDmg",50,300,"HelperBoostSkillAmount|HelperBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.4,2.54,5.53,14.3,43.4,153,626,2920,15500,91700,6.04e5,4.38e6,3.45e7,2.94e8,2.67e9,2.57e10,2.59e11,2.69e12,2.88e13,3.12e14,3.4e15,4.09e16,8.67e17,2.08e19,6.01e20,1.99e22,7.89e23,3.53e25,1.82e27,1.01e29,5.35e30,2.7e32,1.28e34,5.44e35,2e37,5.87e38,1.27e40,2.25e41,5.27e42,1.68e44,7.4e45,6.13e47,1.07e50,4.42e52,4.99e55,1.82e59,2.63e63,1.89e68,8.86e73,3.66e80","0,1,3,6,10,16,23,32,43,56,71,89,108,131,155,182,212,245,281,320,361,406,445,478,508,536,563,589,615,640,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664","",0],
+["ClanShipDmg","Aerial Assault","Increased clan ship damage / titan skip",2,3,2,3,"AllHelperDmg",50,300,"ClanShipDamage|ClanShipTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.5,2.72,5.93,15.3,46.5,164,671,3130,16600,98200,6.47e5,4.69e6,3.7e7,3.15e8,2.86e9,2.75e10,2.77e11,2.89e12,3.09e13,3.35e14,3.65e15,4.38e16,9.29e17,2.23e19,6.44e20,2.14e22,8.45e23,3.79e25,1.95e27,1.08e29,5.73e30,2.89e32,1.37e34,5.83e35,2.14e37,6.28e38,1.36e40,2.41e41,5.65e42,1.8e44,7.92e45,6.57e47,1.14e50,4.73e52,5.34e55,1.95e59,2.81e63,2.03e68,9.5e73,3.92e80","0,3,6,9,12,15,18,21,24,27,30,32,34,36,38,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55,55","",0],
+["ClanQTE","Coordinated Offensive","Summon clan member Clan Ship QTE",2,4,3,20,"HelperBoost",50,700,"ActiveAllHelperDamage|ClanQTECooldown|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.75,3.18,6.92,17.9,54.8,196,809,3850,20800,1.27e5,8.69e5,6.58e6,5.47e7,4.96e8,4.84e9,5.05e10,5.58e11,6.47e12,7.79e13,9.65e14,1.22e16,1.74e17,4.65e18,1.46e20,5.78e21,2.76e23,1.68e25,1.23e27,1.13e29,1.22e31,1.36e33,1.59e35,1.95e37,2.47e39,3.13e41,3.78e43,4.1e45,3.68e47,2.5e49,1.15e51,5.08e52,5.47e54,1.75e57,2.15e60,1.39e64,6.9e68,4.29e74,5.98e81,3.85e90,2.78e101","0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30","",0],
+["HelperInspiredWeaken","Searing Light","Inspired Hero Damage / Count",2,5,3,20,"HelperDmgSkillBoost",50,700,"InspiredHelperDamage|InspiredHelperCount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,2.63,5.74,14.9,45.4,162,671,3190,17300,1.05e5,7.2e5,5.45e6,4.54e7,4.11e8,4.01e9,4.19e10,4.63e11,5.36e12,6.45e13,8e14,1.01e16,1.44e17,3.85e18,1.21e20,4.79e21,2.29e23,1.39e25,1.02e27,9.37e28,1.01e31,1.12e33,1.32e35,1.62e37,2.05e39,2.59e41,3.13e43,3.39e45,3.05e47,2.07e49,9.55e50,4.21e52,4.53e54,1.45e57,1.78e60,1.15e64,5.72e68,3.55e74,4.96e81,3.19e90,2.3e101","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30","",0],
+["ClanShipStun","Anchoring Shot","Stun Titan for increased damage",2,6,3,20,"ClanShipDmg",40,700,"ClanShipStunDamage|ClanShipStunDuration|ClanShipStageSkip|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,2.2,4.24,9.94,28,93.6,367,1670,8700,51200,3.37e5,2.45e6,1.94e7,1.65e8,1.49e9,1.42e10,1.39e11,1.39e12,1.41e13,1.42e14,1.4e15,1.33e16,1.34e17,2.15e18,3.63e19,6.63e20,1.25e22,2.43e23,4.58e24,8.21e25,1.28e27,2.23e28,3.91e29,7.08e30,2.57e32,2.15e34,5.05e36,4.21e39,1.71e43,4.8e47,1.48e53","0,0.7,0.75,0.87,0.96,1.04,1.12,1.18,1.24,1.3,1.35,1.4,1.44,1.49,1.53,1.57,1.61,1.65,1.68,1.72,1.75,1.79,1.82,1.86,1.9,1.94,1.98,2.02,2.05,2.07,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1,2.1","0,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,50,50,50,50,50,50,50,50,50,50",0],
+["HelperDmgQTE","Astral Awakening","Increased Hero QTE damage per bounce",2,7,4,50,"ClanQTE",30,5000,"HelperQTEDamage|None|None|HelperQTECount","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.3,1.75,2.7,5.17,11.6,29.9,88,290,1060,4220,18100,79700,3.67e5,1.7e6,7.56e6,3.31e7,1.4e8,5.72e8,2.17e9,7.7e9,3.43e10,1.94e11,1.4e12,1.25e13,1.34e14,1.53e15,1.59e16,3.33e17,1.73e19,2.92e21","","",5],
+["HelperBoostMultiCastSkill","Command Supremacy","Stackable Way Cry",2,8,4,50,"HelperInspiredWeaken",3,5000,"HelperBoostSkillStacksBonus|HelperBoostSkillStacks|None|None","20,70,160","0,456,2050,17900","0,1,2,3","",0],
+["ClanShipVoltage","Voltaic Sails","Stun Spell Unlock Skill",2,9,4,50,"ClanShipStun",30,5000,"ThunderVolleySkillAmount|ThunderVolleySkillSpecialDamage|ThunderVolleySkillDuration|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2.4,7.91,44.7,602,15200,6.75e5,5.03e7,5.96e9,1.06e12,2.67e14,9.01e16,3.38e19,1.53e22,6.97e24,2.75e27,1.01e30,3.27e32,9.02e34,1.85e37,2.95e39,1.17e42,1.2e45,3.22e48,2.08e52,2.69e56,4.66e60,5.4e64,1.04e70,7.53e76,6.15e85","0,1.28,2.06,3.28,5.99,11.8,24.6,54.9,130,323,847,2330,6580,19400,58800,1.79e5,5.56e5,1.77e6,5.81e6,1.91e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7,6.46e7","0,1,11,26,51,85,127,179,240,311,392,484,583,693,811,935,1015,1075,1130,1170,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200",0],
+["ClanShipVoltageMultiCastSkill","Galvanized Mast","Stackable Thunder Ship",2,12,5,100,"ClanShipVoltage",3,9000,"ThunderVolleySkillStacksBonus|ThunderVolleySkillStacks|None|None","20,70,160","0,127,1300,37000","0,1,2,3","",0],
+["CloneDmg","Phantom Vengeance","Increased clone dmg + attack rate",3,0,1,0,"",60,150,"ShadowCloneSkillAmount|ShadowCloneSkillAttackRate|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.5,2.23,4,10.4,31.8,114,476,2280,12500,77500,5.39e5,4.17e6,3.56e7,3.33e8,3.37e9,3.66e10,4.24e11,5.18e12,6.62e13,8.76e14,1.19e16,1.65e17,2.3e18,3.2e19,4.41e20,5.95e21,7.8e22,9.83e23,1.18e25,2.92e26,1.81e28,1.31e30,1.11e32,1.05e34,1.13e36,1.06e38,8.5e39,5.77e41,3.2e43,1.39e45,4.4e46,9.46e47,2.64e49,9.79e50,4.92e52,3.43e54,3.69e56,6.41e58,1.88e61,9.89e63,9.8e66,1.95e70,8.29e73,8.25e77,2.09e82,1.48e87,3.23e92,2.44e98,7.26e104,9.7e111","0,0.1,0.25,0.45,0.71,0.95,1.19,1.42,1.65,1.88,2.12,2.35,2.58,2.82,3.05,3.29,3.52,3.76,4,4.24,4.48,4.72,4.96,5.2,5.44,5.69,5.93,6.17,6.42,6.66,6.99,7.41,7.86,8.2,8.5,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77,8.77","",0],
+["MPCapacityBoost","Limit Break","Increased mana capacity and regen",3,1,2,3,"CloneDmg",15,350,"ManaPoolCap|AllManaSourceMult|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,4,10,22,42,72,114,169,240,338,469,635,870,1200,1970,2850","0,1.1,1.26,1.4,1.53,1.64,1.74,1.84,1.93,2.03,2.12,2.22,2.33,2.44,2.64,2.82","",0],
+["CloneSkillBoost","Eternal Darkness","Increased clone duration + titan skip",3,2,2,3,"CloneDmg",9,350,"ShadowCloneSkillDuration|ShadowCloneTitanSkip|ShadowCloneStageSkip|ShadowCloneBossSplash","1,2,3,4,4,5,6,7,8","0,5,7,13,27,50,90,156,258,407","0,5,10,15,19,23,27,31,35,38","0,5,9,14,19,24,28,32,36,40",0.15],
+["ManaStealSkillBoost","Mana Siphon","Chance to gain additional mana per tap",3,3,2,3,"CloneDmg",15,350,"ManaTapRegenAmount|ManaStealChance|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,1.4,1.72,2.19,2.8,3.55,4.44,5.47,6.64,8.09,9.81,11.8,14.4,17.6,24.3,33.7","0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005,0.005","",0],
+["ManaMonster","Manni Mana","Chance for mana monster to spawn (gives mana)",3,4,3,20,"MPCapacityBoost",15,800,"ManaMonsterAmount|ManaMonsterSpawnChance|None|None","1,2,3,4,5,6,7,8,10,12,14,18,23,48,69","0,1,3,5,7,10,13,16,20,24,29,34,40,48,63,83","","",0],
+["BossTimer","Dimensional Shift","Increase active skill effects and duration",3,5,3,20,"CloneSkillBoost",50,800,"ShadowCloneAllSkillBoost|ShadowCloneAllSkillDurationRate|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.2,1.37,1.63,2.01,2.58,3.42,4.69,6.64,9.66,14.4,22.1,34.7,55.6,90.7,150,253,432,745,1290,2270,3980,7180,14900,32100,72600,1.72e5,4.27e5,1.11e6,3.03e6,8.57e6,2.44e7,7.04e7,2.05e8,6.01e8,1.76e9,5.12e9,1.45e10,3.94e10,1.01e11,2.36e11,5.47e11,1.55e12,5.57e12,2.71e13,1.9e14,2.1e15,4.07e16,1.58e18,1.43e20,3.7e22","1,0.97,0.927,0.886,0.853,0.823,0.796,0.77,0.747,0.724,0.702,0.682,0.662,0.642,0.624,0.606,0.588,0.571,0.554,0.537,0.521,0.505,0.489,0.47,0.45,0.43,0.409,0.39,0.376,0.363,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35","",0],
+["CritSkillBoost","Lightning Strike","Chance to deal damage equal to percent of monster hp",3,6,3,20,"ManaStealSkillBoost",30,800,"LightningStrikeDamage|LightningStrikeEfficiency|None|LightningStrikeChance","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64","0,0.1,0.16,0.229,2.84e-1,3.3e-1,3.7e-1,4.07e-1,4.41e-1,4.73e-1,5.02e-1,5.3e-1,5.57e-1,5.82e-1,6.06e-1,6.29e-1,6.51e-1,6.73e-1,6.94e-1,7.14e-1,7.33e-1,7.52e-1,7.71e-1,7.94e-1,8.17e-1,8.41e-1,8.65e-1,8.9e-1,9.04e-1,9.18e-1,9.31e-1","0,0.936,0.941,0.944,0.947,0.949,0.951,0.953,0.954,0.956,0.957,0.959,0.96,0.962,0.963,0.964,0.965,0.966,0.967,0.968,0.969,0.97,0.971,0.973,0.974,0.975,0.976,0.977,0.978,0.979,0.98","",0.02],
+["ForbiddenContract","Forbidden Contract","Activate QTE to drain mana for more damage.",3,7,4,50,"ManaMonster",30,6000,"ForbiddenContractMaxDamage|ForbiddenContractManaCostBase|None|ForbiddenContractTimeUntilMaxDamage","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,35,115,652,8780,2.21e5,9.84e6,7.34e8,8.69e10,1.54e13,3.89e15,1.31e18,4.93e20,2.23e23,1.02e26,4.01e28,1.47e31,4.77e33,1.31e36,2.7e38,4.3e40,1.71e43,1.75e46,4.7e49,3.03e53,3.93e57,6.79e61,7.87e65,1.51e71,1.1e78,8.97e86","0,0.33,0.41,0.48,0.54,0.59,0.64,0.68,0.73,0.76,0.8,0.83,0.87,0.9,0.92,0.95,0.98,1,1,1,1,1,1,1,1,1,1,1,1,1,1","",1],
+["ShadowCloneMultiCastSkill","Phantom Control","Stackable Shadow Clone",3,8,4,50,"BossTimer",3,6000,"ShadowCloneSkillStacksBonus|ShadowCloneSkillStacks|None|None","20,70,160","0,456,2310,23900","0,1,2,3","",0],
+["PuppetMaster","Nightmare Puppeteer","Damage based on Shadow Clone Special Attempts + Special Attempts",3,9,4,50,"CritSkillBoost",30,6000,"ShadowCloneSkillSpecialDamage|ShadowCloneSkillSpecialRate|None|ShadowCloneSkillSpecialChance","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3,9.89,55.9,753,18900,8.43e5,6.29e7,7.44e9,1.32e12,3.33e14,1.13e17,4.23e19,1.91e22,8.72e24,3.44e27,1.26e30,4.09e32,1.13e35,2.31e37,3.69e39,1.46e42,1.5e45,4.03e48,2.59e52,3.37e56,5.82e60,6.75e64,1.29e70,9.41e76,7.69e85","0,1.02,1.04,1.06,1.07,1.08,1.09,1.1,1.11,1.11,1.12,1.13,1.13,1.14,1.14,1.15,1.16,1.16,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17,1.17","",0.0013],
+["TerrifyingPact","Terrifying Pact","Reduced Titan Count and increased Effect during Contracts",3,10,5,100,"ForbiddenContract",30,10000,"ForbiddenContractBonusGold|RoyalContractBonusDamage|AnyContractMonsterCount|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,3,16.5,197,8270,8.65e5,2.1e8,1.1e11,1.17e14,2.31e17,7.99e20,4.46e24,3.08e28,2.99e32,3.17e36,2.92e40,2.64e44,2.2e48,1.6e52,8.36e55,3.4e59,1.21e64,5.84e69,6.63e76,2.91e85,7.61e95,1.61e108,2.57e122,1.56e138,6.2e154,3.84e175","0,2.16,7.11,40.4,552,14300,6.69e5,5.37e7,7.03e9,1.43e12,4.28e14,1.8e17,8.75e19,5.41e22,3.55e25,2.12e28,1.24e31,6.92e33,3.49e36,1.4e39,4.7e41,7.21e44,6.86e48,5.96e53,6.69e59,1.31e67,5.56e75,4.87e85,5.44e96,2.26e108,8.11e122","0,1,2,3,4,5,6,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7",0],
+["OfflineGold","Master Thief","All Gold / Jackpot Gold (Change to AG and JC)",4,0,1,0,"",60,200,"GoldAll|None|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.6,2.82,6.51,25.4,126,780,5990,56300,6.38e5,8.65e6,1.38e8,2.57e9,5.51e10,1.34e12,3.66e13,1.11e15,3.66e16,1.31e18,4.97e19,1.99e21,8.28e22,3.53e24,1.52e26,6.56e27,2.78e29,1.15e31,4.53e32,1.69e34,5.88e35,5.75e37,2.09e40,9.46e42,5.42e45,3.57e48,2.87e51,1.88e54,9.87e56,4.09e59,1.27e62,2.76e64,3.86e66,3.09e68,3.59e70,6.26e72,1.69e75,7.24e77,5.79e80,9.17e83,3.06e87,2.37e91,4.51e95,2.32e100,3.55e105,1.83e111,3.58e117,3.02e124,1.28e132,3.2e140,5.68e149,8.59e159","","",0],
+["CritSkillBoostDmg","Assassinate","Deadly Strike damage / duration boost",4,1,2,3,"OfflineGold",50,400,"CritBoostSkillAmount|CritBoostSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.45,3.21,9.05,32.1,141,760,4960,38700,3.57e5,3.83e6,4.73e7,6.63e8,1.04e10,1.81e11,3.44e12,7.02e13,1.52e15,3.47e16,8.17e17,1.96e19,4.74e20,1.3e22,7.66e23,5.31e25,4.7e27,5e29,6.75e31,1.07e34,2.06e36,4.35e38,8.66e40,1.62e43,2.76e45,4.12e47,5.01e49,4.55e51,2.74e53,1.26e55,8.49e56,8.56e58,1.33e61,4.82e63,4.67e66,1.45e70,1.7e74,9.57e78,3.35e84,1.01e91,3.66e98,2.42e107","0,1,2,3,4,5,8,12,18,26,37,50,67,89,115,146,183,227,278,337,406,483,576,707,865,955,1040,1118,1188,1268,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328,1328","",0],
+["UltraDagger","Summon Dagger","Dagger QTE to deal damage and cooldown and titan skip",4,2,2,3,"OfflineGold",50,400,"UltraDaggerDamage|UltraDaggerCooldown|UltraDaggerTitanSkip|UltraDaggerCount","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.6,2.91,6.32,16.3,49.6,175,716,3340,17700,1.05e5,6.9e5,5e6,3.95e7,3.36e8,3.06e9,2.94e10,2.95e11,3.08e12,3.29e13,3.57e14,3.89e15,4.67e16,9.91e17,2.38e19,6.87e20,2.28e22,9.01e23,4.04e25,2.08e27,1.15e29,6.11e30,3.09e32,1.46e34,6.22e35,2.28e37,6.7e38,1.45e40,2.57e41,6.02e42,1.92e44,8.45e45,7.01e47,1.22e50,5.05e52,5.7e55,2.08e59,3e63,2.16e68,1.01e74,4.18e80","0,0.1,0.22,0.34,0.44,0.54,0.63,0.71,0.79,0.87,0.95,1.02,1.09,1.16,1.23,1.3,1.37,1.43,1.5,1.56,1.62,1.69,1.75,1.83,1.91,1.99,2.07,2.16,2.26,2.35,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45,2.45","0,2,4,6,8,10,12,14,16,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40",1],
+["Cloaking","Cloaking","Killing bosses has a chance to skip stages.",4,3,2,3,"OfflineGold",9,400,"CloakedSkipChance|CloakedSkipAmount|None|CloakedStageDuration","1,2,3,4,4,5,6,7,8","0,0.03,0.06,0.12,1.7e-1,2.1e-1,2.6e-1,3e-1,3.5e-1,4e-1","10,10,10,10,10,10,10,10,10,10","",1],
+["Backstab","Backstab","Crit Damage during Deadly Strike",4,4,3,20,"CritSkillBoostDmg",50,900,"CritBoostSkillCritDamage|None|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.4,2.54,5.54,14.3,43.8,156,647,3080,16700,1.02e5,6.95e5,5.26e6,4.38e7,3.97e8,3.87e9,4.04e10,4.47e11,5.18e12,6.23e13,7.72e14,9.75e15,1.39e17,3.72e18,1.17e20,4.63e21,2.21e23,1.34e25,9.87e26,9.04e28,9.74e30,1.09e33,1.27e35,1.56e37,1.98e39,2.5e41,3.02e43,3.28e45,2.95e47,2e49,9.22e50,4.07e52,4.38e54,1.4e57,1.72e60,1.11e64,5.52e68,3.43e74,4.79e81,3.08e90,2.23e101","","",0],
+["PoisonedBlade","Poison Edge","Daggers cause Titans to take more damage.",4,5,3,20,"UltraDagger",40,900,"UltraDaggerPoisonBoost|UltraDaggerCount|UltraDaggerStageSkip|UltraDaggerPoisonMaxCount","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,79,98,121,150,185,228,281,347,428,528","0,1.45,2.63,5.71,14.6,43.9,152,602,2700,13500,75100,4.55e5,2.99e6,2.09e7,1.55e8,1.2e9,9.55e9,7.77e10,6.36e11,5.18e12,4.15e13,3.23e14,2.63e15,3.29e16,4.28e17,6.01e18,8.65e19,1.29e21,1.86e22,2.56e23,3.12e24,4.17e25,5.65e26,7.87e27,2.06e29,1.15e31,1.65e33,7.45e35,1.42e39,1.57e43,1.54e48","0,1,1,2,2,3,3,3,3,3,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6","0,3,6,9,12,14,16,18,20,22,24,26,28,30,32,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,49,49,49,49,49,49,49,49,49,49",10],
+["MultiMonsters","Ambush","Increased multi spawn chance",4,6,3,20,"Cloaking",50,900,"MultiMonstersGold|MultiMonstersMaxCount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.45,3.4,10.3,40.3,199,1220,9300,86300,9.63e5,1.28e7,1.99e8,3.59e9,7.39e10,1.72e12,4.46e13,1.27e15,3.94e16,1.3e18,4.56e19,1.66e21,6.23e22,2.77e24,3.04e26,4.18e28,8e30,2.01e33,7.08e35,3.28e38,2.08e41,1.67e44,1.4e47,1.26e50,1.22e53,1.23e56,1.24e59,1.17e62,9.43e64,5.83e67,2.42e70,5.74e72,1.28e75,1.03e78,3.88e81,1.01e86,2.79e91,1.43e98,2.7e106,4.35e116,1.67e129,5.43e144","0,2,4,6,8,10,12,14,16,18,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20","",0],
+["GuidedBlade","Deadly Focus","Stackable Deadly Strike",4,7,4,50,"Backstab",3,5000,"CritBoostSkillStacksBonus|CritBoostSkillStacks|None|None","20,70,160","0,4560,19400,157000","0,1,2,3","",0],
+["CriticalHit","Weakpoint Throw","Unlock Blade Stream Spell",4,8,4,50,"PoisonedBlade",30,5000,"StreamOfBladesSkillAmount|UltraDaggerTargetDamage|StreamOfBladesDuration|UltraDaggerTargetDuration","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.6,5.28,29.8,401,10100,4.5e5,3.35e7,3.97e9,7.05e11,1.78e14,6.01e16,2.26e19,1.02e22,4.65e24,1.83e27,6.71e29,2.18e32,6.01e34,1.23e37,1.97e39,7.79e41,8e44,2.15e48,1.38e52,1.8e56,3.11e60,3.6e64,6.9e69,5.02e76,4.1e85","0,1.7,3.32,6.44,15.1,39.1,111,346,1160,4230,16600,69300,3e5,1.39e6,6.65e6,3.2e7,1.59e8,8.22e8,4.4e9,2.37e10,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11,1.33e11","0,1,11,26,51,85,127,179,240,311,392,484,583,693,811,935,590,710,850,1000,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200,1200",15],
+["LoadedDice","Loaded Dice","All Gold / Probabilities during Hayst",4,9,4,50,"MultiMonsters",30,5000,"AllProbabilityBoostDuringHayst|GoldAll|HaystMonsterSpawnChance|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,1.01,1.022,1.03,1.037,1.044,1.049,1.054,1.058,1.062,1.066,1.069,1.072,1.075,1.078,1.08,1.083,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085,1.085","0,1.3,7.15,84.8,3480,3.49e5,7.91e7,3.74e10,3.43e13,5.6e16,1.51e20,6.2e23,2.95e27,1.83e31,1.15e35,5.88e38,2.71e42,1.05e46,3.21e49,6.45e52,9.05e55,4.65e59,9.33e63,7.39e68,2.04e74,1.53e80,1.74e86,1.11e92,3.91e99,2.48e109,1.34e122","0,0.01,0.02,0.04,0.06,0.07,0.08,0.09,0.1,0.1,0.11,0.12,0.12,0.13,0.14,0.14,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15",0],
+["PhantomBlades","Phantom Blades","Extra Dagger Damage",4,10,5,100,"GuidedBlade",30,9000,"UltraDaggerDamage|RogueActiveSkillCap|StreamOfBladesCooldownReduction|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.76,10.5,129,6550,8.64e5,2.76e8,1.99e11,2.97e14,8.62e17,4.47e21,3.85e25,3.85e29,5.54e33,9.34e37,1.36e42,1.83e46,2.4e50,2.59e54,1.98e58,1.22e62,7.63e66,7.34e72,1.88e80,2.24e89,1.89e100,1.58e113,1.25e128,4.45e144,1.1e162,6.83e183","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5","0,0.05,0.06,0.06,0.07,0.07,0.08,0.09,0.09,0.1,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2",0],
+["StreamOfBladesMultiCastSkill","Mark of Death","Stackable Blade Stream",4,11,5,100,"CriticalHit",3,9000,"StreamOfBladesSkillStacksBonus|StreamOfBladesSkillStacks|None|None","20,70,160","0,127,1130,26500","0,1,2,3","",0],
+["QuickFortune","Quick Fortune","Hayst Power Up",4,12,5,100,"LoadedDice",30,9000,"CloakedSkipChanceBoostDuringHayst|AllGoldDuringHayst|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,0.005,0.01,0.015,2e-2,2.5e-2,3e-2,3.5e-2,4e-2,4.5e-2,5e-2,5.5e-2,6e-2,6.5e-2,7e-2,7.5e-2,8e-2,8.5e-2,9e-2,9.5e-2,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1,1e-1","0,1.3,7.15,85.3,3580,3.75e5,9.1e7,4.78e10,5.06e13,1e17,3.46e20,1.93e24,1.33e28,1.3e32,1.37e36,1.26e40,1.14e44,9.54e47,6.94e51,3.62e55,1.47e59,5.24e63,2.53e69,2.87e76,1.26e85,3.3e95,6.98e107,1.11e122,6.77e137,2.69e154,1.67e175","",0],
+["Transmutation","Transmutation","Inscreased All Gold and Jackpot Gold",5,0,1,0,"",60,8000,"JackpotGold|JackpotGoldChance|None|None","1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,41,56,62,69,76,85,90,96,103,111,120,130,141,153,166,180,195,215,237,261,288,317,349,384,423,466,513,565,622,685,754","0,1.3,2.29,5.29,20.6,102,634,4870,45700,5.19e5,7.03e6,1.12e8,2.09e9,4.47e10,1.09e12,2.97e13,8.98e14,2.97e16,1.06e18,4.04e19,1.62e21,6.73e22,2.87e24,1.24e26,5.33e27,2.26e29,9.31e30,3.68e32,1.37e34,4.78e35,4.67e37,1.69e40,7.68e42,4.4e45,2.9e48,2.33e51,1.52e54,8.02e56,3.32e59,1.03e62,2.24e64,3.13e66,2.51e68,2.92e70,5.09e72,1.37e75,5.88e77,4.7e80,7.45e83,2.49e87,1.92e91,3.67e95,1.89e100,2.89e105,1.48e111,2.91e117,2.45e124,1.04e132,2.6e140,4.61e149,6.98e159","0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35,0.35","",0],
+["GoldGun","Gold Gun","Unlocks Gold Gun and increases Gold Gun Damage and Gold Gun titan skip",5,1,2,3,"Transmutation",50,8000,"GoldGunDamage|GoldGunTitanSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.55,2.81,6.12,15.8,48,170,694,3240,17100,1.02e5,6.69e5,4.85e6,3.82e7,3.26e8,2.96e9,2.85e10,2.86e11,2.98e12,3.19e13,3.46e14,3.77e15,4.52e16,9.6e17,2.31e19,6.65e20,2.21e22,8.73e23,3.91e25,2.01e27,1.12e29,5.92e30,2.99e32,1.41e34,6.03e35,2.21e37,6.49e38,1.41e40,2.49e41,5.84e42,1.86e44,8.19e45,6.79e47,1.18e50,4.89e52,5.52e55,2.02e59,2.91e63,2.1e68,9.81e73,4.05e80","0,4,8,12,16,20,24,28,32,35,38,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60,60","",0],
+["ChestGold","Chesterson Incense","Boost to chesterson gold / chesterton chance",5,2,2,3,"Transmutation",50,8000,"ChestAmount|ChestersonGoldStageAmount|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.8,4.22,12.8,49.7,243,1480,11000,99500,1.07e6,1.37e7,2.02e8,3.42e9,6.54e10,1.39e12,3.26e13,8.28e14,2.24e16,6.37e17,1.88e19,5.66e20,1.72e22,5.98e23,4.7e25,4.42e27,5.38e29,8e31,1.53e34,3.5e36,9.75e38,3.03e41,8.79e43,2.38e46,5.87e48,1.25e51,2.15e53,2.69e55,2.18e57,1.32e59,1.2e61,1.68e63,3.75e65,2.06e68,3.27e71,1.8e75,4.12e79,5.07e84,4.42e90,3.85e97,4.85e105,1.37e115","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30","",0],
+["MidasSkillBoost","Midas Ultimate","HoM multiplier + fairy gold mult",5,3,2,3,"Transmutation",50,8000,"HandOfMidasSkillAmount|HandOfMidasSkillDuration|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,203,237,277,323,377,440,514,600,700","0,1.51,3.54,10.7,41.7,204,1240,9240,83500,9.01e5,1.15e7,1.69e8,2.87e9,5.49e10,1.17e12,2.74e13,6.94e14,1.88e16,5.35e17,1.58e19,4.75e20,1.44e22,5.02e23,3.95e25,3.71e27,4.51e29,6.71e31,1.28e34,2.93e36,8.18e38,2.54e41,7.37e43,2e46,4.93e48,1.05e51,1.8e53,2.26e55,1.83e57,1.11e59,1e61,1.41e63,3.14e65,1.73e68,2.74e71,1.51e75,3.46e79,4.25e84,3.71e90,3.23e97,4.07e105,1.15e115","0,1,3,6,10,16,23,32,43,56,71,89,108,131,155,182,212,245,281,320,361,406,445,478,508,536,563,589,615,640,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664,664","",0],
+["MagnumOpus","Magnum Opus","Unlocks Mangum Opus and increases Magnum Opus Damage and Magnum Opus Duration",5,4,3,20,"GoldGun",50,8000,"MagnumOpusDamage|GoldGunStageSkip|None|None","1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,31,34,38,42,47,52,58,64,69,75,82,90,99,109,120,132,145,159,174,215,265,327,403,497,613,756,932,1149","0,1.5,2.72,5.93,15.4,46.9,168,694,3300,17800,1.09e5,7.45e5,5.64e6,4.69e7,4.25e8,4.15e9,4.33e10,4.78e11,5.54e12,6.68e13,8.27e14,1.04e16,1.49e17,3.99e18,1.25e20,4.96e21,2.37e23,1.44e25,1.06e27,9.69e28,1.04e31,1.16e33,1.36e35,1.67e37,2.12e39,2.68e41,3.24e43,3.51e45,3.16e47,2.15e49,9.88e50,4.36e52,4.69e54,1.5e57,1.84e60,1.19e64,5.91e68,3.67e74,5.13e81,3.3e90,2.38e101","0,5,8,10,12,14,16,18,20,22,24,26,28,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47,47","",0],
+["LovePotion","Love Potion","Increases MultiMonsters Chance and Special Titan Spawn Chance",5,5,3,20,"ChestGold",9,8000,"SpecialTitanSpawnChance|MultiMonsters|None|None","1,2,3,4,4,5,6,7,8","0,1.02,1.04,1.06,1.09,1.11,1.13,1.15,1.17,1.2","0,0.02,0.04,0.06,0.09,0.11,0.13,0.15,0.17,0.2","",0],
+["HandOfMidasMultiCastSkillBoost","Midas Overflow","Stackable Hand of Midas",5,6,3,20,"MidasSkillBoost",3,8000,"HandOfMidasSkillStacksBonus|HandOfMidasSkillStacks|None|None","20,70,160","0,1220,7160,92000","0,1,2,3","",0],
+["AuricShot","Auric Shot","Increased Gold Gun and Gold Gun Charge Boost",5,7,4,50,"MagnumOpus",30,8000,"GoldGunDamage|MagnumOpusDuration|None|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,2.8,9.23,52.1,703,17700,7.87e5,5.87e7,6.95e9,1.23e12,3.11e14,1.05e17,3.95e19,1.78e22,8.14e24,3.21e27,1.17e30,3.82e32,1.05e35,2.16e37,3.44e39,1.36e42,1.4e45,3.76e48,2.42e52,3.14e56,5.44e60,6.3e64,1.21e70,8.78e76,7.17e85","3,6,9,12,15,18,20,22,23,24,25,25.5,26,26.5,27,27.5,28,28.5,29,29.5,30,30,30,30,30,30,30,30,30,30,30","",0],
+["KratosSummon","Sprouting Salts","Increased Kratos Damage and Kratos Stack and Kratos Spawn Chance",5,8,4,50,"LovePotion",30,8000,"KratosMonsterBonusAmount|KratosMonsterStacks|KratosMonsterSpawnChance|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,3.5,3.75,4.16,4.84,5.86,7.32,9.44,12.5,16.9,23.5,33,46.8,67.1,96.2,137,193,272,378,517,697,991,1490,2370,3970,6940,12300,21400,43700,1.11e5,3.7e5","0,2,3,3,4,5,6,6,7,8,9,9,10,11,12,12,13,14,15,15,16,16,16,16,16,16,16,16,16,16,16","0,0.003,0.013,0.021,0.027,0.033,0.038,0.043,0.047,0.051,0.054,0.058,0.061,0.064,0.067,0.069,0.072,0.066,0.069,0.072,0.075,0.075,0.075,0.075,0.075,0.075,0.075,0.075,0.075,0.075,0.075",0],
+["RoyalContract","Royal Contract","Activate QTE to drain mana for more gold.",5,9,4,50,"HandOfMidasMultiCastSkillBoost",30,8000,"RoyalContractMaxGold|RoyalContractManaCostBase|None|RoyalContractTimeUntilMaxGold","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,89,116,151,196,255,331,430,559,726,943","0,10,55,652,26800,2.68e6,6.08e8,2.88e11,2.64e14,4.31e17,1.16e21,4.77e24,2.27e28,1.41e32,8.86e35,4.53e39,2.08e43,8.07e46,2.47e50,4.96e53,6.96e56,3.58e60,7.18e64,5.68e69,1.57e75,1.18e81,1.34e87,8.54e92,3.01e100,1.91e110,1.03e123","0,0.14,0.16,0.17,0.18,0.19,0.2,0.21,0.21,0.22,0.23,0.23,0.24,0.24,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25","",1],
+["ExplosivesExpert","Explosives Expert","Unlocks the Golden Missile Spell",5,10,5,100,"AuricShot",9,10000,"GoldenMissileSkillCooldown|GoldenMissileStageSkip|None|None","1,2,3,4,4,5,6,7,8","0,10,20,40,59,74,90,105,121,136","0,14,28,42,56,70,83,96,109,122","",0],
+["PhilosophersFlux","Philosophers Flux","Extra Damage From Snap",5,11,5,100,"KratosSummon",30,10000,"BossDamageDuringSnap|GoldCooldownMultDuringSnap|TitanDamage|None","3,6,9,14,18,22,26,30,34,38,42,45,49,52,54,57,60,63,65,68,93,127,174,238,325,444,606,827,1129,1540","0,2.29,7.55,42.9,587,15200,7.11e5,5.7e7,7.47e9,1.52e12,4.55e14,1.91e17,9.29e19,5.74e22,3.77e25,2.25e28,1.32e31,7.35e33,3.71e36,1.48e39,4.99e41,7.65e44,7.28e48,6.33e53,7.1e59,1.39e67,5.9e75,5.17e85,5.78e96,2.4e108,8.61e122","0,0.98,0.979,0.978,0.977,0.976,0.975,0.974,0.973,0.972,0.971,0.97,0.969,0.968,0.967,0.966,0.965,0.964,0.963,0.962,0.961,0.961,0.961,0.961,0.961,0.961,0.961,0.961,0.961,0.961,0.961","0,2.29,7.55,42.9,587,15200,7.11e5,5.7e7,7.47e9,1.52e12,4.55e14,1.91e17,9.29e19,5.74e22,3.77e25,2.25e28,1.32e31,7.35e33,3.71e36,1.48e39,4.99e41,7.65e44,7.28e48,6.33e53,7.1e59,1.39e67,5.9e75,5.17e85,5.78e96,2.4e108,8.61e122",0],
+["AlchemistMastery","Ancient Mastery","Extra Duration to contracts",5,12,5,100,"RoyalContract",30,10000,"AlchemistBonusBoost|AlchemistActiveSkillCap|ContractActivationBonusTime|None","4,9,13,21,27,33,39,45,51,57,63,67,73,78,81,85,90,94,97,102,140,191,261,357,487,665,908,1239,1690,2306","0,1.67,4.79,21,211,3730,1.11e5,5.31e6,3.92e8,4.26e10,6.53e12,1.35e15,3.04e17,8.48e19,2.6e22,7.3e24,1.96e27,5.18e29,1.22e32,2.35e34,3.99e36,2.64e39,8.74e42,1.99e47,4.34e52,1.16e59,4.64e66,2.69e75,1.47e85,2.5e95,1.65e108","0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5","0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,60,60,60,60,60,60,60,60,60,60",0],
 ];
 
 // Spell values per spell level (index 0 = level 1). Used by the tier 5 skills that raise spell caps.
@@ -2746,31 +2774,51 @@ const CLONE_RATE = [1,1.9,3.3,5.2,7.3,9.7,12.3,15.1,18.1,21.2,24.6,28,31.6,35.4,
 
    job.SP        total skill points
    job.branches  6 arrays of skills, each in tier order. A skill is
-                 { root, col, spReq, minL, maxL, cum, val }:
+                 { root, col, spReq, minL, maxL, cum, val, aux }:
                    root   true for the tier 1 skill
                    col    which of the 3 chains (0-2) the skill belongs to
                    spReq  SP that must already be spent in lower tiers of the branch
+                          (the same for every skill of a tier, as in the game)
                    cum    SP needed to reach each level, val  score of each level
+                   aux    optional: this skill's share of the capped part of the score
+   job.cap       optional { w, c }: the score also gets w × min(c, sum of aux).
+                 This is how mana is scored: mana helps until your spells stay up, then it stops helping.
+                 The capped part is solved by trying prices λ for one unit of aux and keeping the tree with
+                 the best real score (Lagrangian relaxation). Branches with no aux are solved only once.
+                 res.bound is then a proven upper limit on the best score, so res.bound − res.value says
+                 how close the result is.
+   Combining branches is the slow part, so partial trees that cannot reach a known good tree are dropped
+   first: their score plus the most the other branches could add (from each branch's concave upper envelope)
+   is below it. That drops only trees that cannot be the best, so the result stays exact.
    ===================================================================== */
 function solveTree(job, report) {
-  var NEG = -Infinity, EPS = 1e-9, SP = job.SP, nb = job.branches.length;
-  var total = nb - 1, step = 0, b, i, m, s, v;
-  for (b = 0; b < nb; b++) total += job.branches[b].length;
-
-  // Per branch: D[mask * W + s] = best score using exactly s SP in the branch so far.
-  // Bit c of mask = "the last skill handled in chain c has level 1+", so its child may be bought.
-  // Skills are handled tier by tier, so s is the SP spent in lower tiers when a tier starts,
-  // which is exactly what the tier's SP requirement checks.
-  var F = [], FM = [], CH = [], WS = [];
+  var NEG = -Infinity, EPS = 1e-9, SP = job.SP, nb = job.branches.length, b, i, s;
+  var cap = job.cap && job.cap.w > 0 ? job.cap : null;
+  var dyn = [], fix = [];
   for (b = 0; b < nb; b++) {
-    var sk = job.branches[b], cap = 0;
-    for (i = 0; i < sk.length; i++) cap += sk[i].cum[sk[i].maxL];
-    var S = Math.min(SP, cap), W = S + 1;
+    var hasAux = false;
+    if (cap) for (i = 0; i < job.branches[b].length; i++) if (job.branches[b][i].aux) hasAux = true;
+    (hasAux ? dyn : fix).push(b);
+  }
+  if (!dyn.length) cap = null;
+  var LAMBDAS = cap ? 8 : 0;
+  var work = 0, done = 0;
+  for (b = 0; b < nb; b++) work += job.branches[b].length * (dyn.indexOf(b) >= 0 ? Math.max(1, LAMBDAS) : 1);
+  function tick(n) { done += n; if (report) report(Math.min(0.99, done / work)); }
+
+  // Best score using exactly s SP in one branch: D[mask * W + s].
+  // Bit c of mask = "the last skill handled in chain c has level 1+", so its child may be bought.
+  // Skills are handled tier by tier. When a skill's tier starts, s is the SP spent in lower tiers; later
+  // skills of the same tier only see more SP if an earlier one was bought, which already needed s >= req.
+  function branchDP(b, lam) {
+    var sk = job.branches[b], capSP = 0, i, m, s, v;
+    for (i = 0; i < sk.length; i++) capSP += sk[i].cum[sk[i].maxL];
+    var S = Math.min(SP, capSP), W = S + 1;
     var D = new Float64Array(8 * W).fill(NEG);
     D[0] = 0;
     var choices = [];
     for (i = 0; i < sk.length; i++) {
-      var k = sk[i], cum = k.cum, val = k.val, minL = k.minL, maxL = k.maxL, req = k.spReq;
+      var k = sk[i], cum = k.cum, val = k.val, aux = lam ? k.aux : null, minL = k.minL, maxL = k.maxL, req = k.spReq;
       var root = k.root, bit = root ? 0 : (1 << k.col);
       var N = new Float64Array(8 * W).fill(NEG), C = new Uint8Array(8 * W);
       for (m = 0; m < 8; m++) {
@@ -2785,69 +2833,255 @@ function solveTree(job, report) {
             var s2 = s + cum[l];
             if (s2 > S) break;
             var idx = (l > 0 ? mOn : mOff) * W + s2;
-            v = v0 + val[l];
+            v = v0 + val[l] + (aux ? lam * aux[l] : 0);
             if (v > N[idx]) { N[idx] = v; C[idx] = l | oldBit; }
           }
         }
       }
       choices.push(C);
       D = N;
-      if (report) report(++step / total);
+      tick(1);
     }
     var Fb = new Float64Array(W).fill(NEG), Mb = new Uint8Array(W);
     for (m = 0; m < 8; m++) for (s = 0; s < W; s++) { v = D[m * W + s]; if (v > Fb[s]) { Fb[s] = v; Mb[s] = m; } }
-    F.push(Fb); FM.push(Mb); CH.push(choices); WS.push(W);
+    return { b: b, F: Fb, M: Mb, CH: choices, W: W };
   }
-
+  // Levels of every skill in branch r.b when it uses exactly sp SP.
+  function walkBranch(r, sp) {
+    var list = job.branches[r.b], mm = r.M[sp], ss = sp, lv = new Array(list.length), i;
+    for (i = list.length - 1; i >= 0; i--) {
+      var kk = list[i], c = r.CH[i][mm * r.W + ss], L = c & 127;
+      lv[i] = L;
+      ss -= kk.cum[L];
+      if (kk.root) mm = 0;
+      else { var bt = 1 << kk.col; mm = (c & 128) ? (mm | bt) : (mm & ~bt); }
+    }
+    return lv;
+  }
   // Only SP totals that beat every cheaper total can be part of the best tree.
   function records(A) {
     var out = [], best = NEG;
     for (var x = 0; x < A.length; x++) if (A[x] > best + EPS) { out.push(x); best = A[x]; }
     return Int32Array.from(out);
   }
-  // Combine branches: G[s] = best score using exactly s SP over the branches so far.
-  var G = F[0], AX = [];
-  for (b = 1; b < nb; b++) {
-    var A = G, B = F[b], RA = records(A), RB = records(B);
-    var W2 = Math.min(SP, (A.length - 1) + (B.length - 1)) + 1;
-    var Cc = new Float64Array(W2).fill(NEG), X = new Int32Array(W2).fill(-1);
-    for (var jj = 0; jj < RB.length; jj++) {
-      var j = RB[jj], vb = B[j], lim = W2 - 1 - j;
-      for (var ii = 0; ii < RA.length; ii++) {
-        var a = RA[ii];
-        if (a > lim) break;
-        var vv = A[a] + vb, t = a + j;
-        if (vv > Cc[t]) { Cc[t] = vv; X[t] = j; }
+  // Upper concave envelope of the records of A, as points { x, y }: no mix of SP totals beats it.
+  function hullOf(A) {
+    var R = records(A), hx = [], hy = [];
+    for (var q = 0; q < R.length; q++) {
+      var x = R[q], y = A[x];
+      while (hx.length >= 2) {
+        var n = hx.length, x1 = hx[n - 2], y1 = hy[n - 2], x2 = hx[n - 1], y2 = hy[n - 1];
+        if ((y2 - y1) * (x - x1) <= (y - y1) * (x2 - x1)) { hx.pop(); hy.pop(); } else break;
       }
+      hx.push(x); hy.push(y);
     }
-    AX.push(X); G = Cc;
-    if (report) report(++step / total);
+    return { x: hx, y: hy };
+  }
+  // Pieces of a list of envelopes, steepest first, and where they all start together.
+  function hullPieces(hulls) {
+    var x0 = 0, y0 = 0, segs = [];
+    for (var h = 0; h < hulls.length; h++) {
+      var H = hulls[h];
+      if (!H.x.length) return null;
+      x0 += H.x[0]; y0 += H.y[0];
+      for (var q = 1; q < H.x.length; q++) segs.push({ h: h, dx: H.x[q] - H.x[q - 1], dy: H.y[q] - H.y[q - 1] });
+    }
+    segs.sort(function (p, q) { return q.dy / q.dx - p.dy / p.dx; });
+    return { x0: x0, y0: y0, segs: segs };
+  }
+  // U[r] = the most a list of envelopes can add together with at most r SP.
+  function hullSum(hulls) {
+    var U = new Float64Array(SP + 1).fill(NEG), P = hullPieces(hulls);
+    if (!P || P.x0 > SP) return U;
+    var x = P.x0, y = P.y0, r;
+    U[x] = y;
+    for (var q = 0; q < P.segs.length && x < SP; q++) {
+      var g = P.segs[q], end = Math.min(SP, x + g.dx);
+      for (r = x + 1; r <= end; r++) U[r] = y + g.dy * (r - x) / g.dx;
+      x += g.dx; y += g.dy;
+    }
+    for (r = P.x0 + 1; r <= SP; r++) if (U[r] < U[r - 1]) U[r] = U[r - 1];
+    return U;
+  }
+  // A good tree's score, quickly: take envelope pieces, steepest first, while they fit. The corners are real trees.
+  function greedyValue(hulls) {
+    var P = hullPieces(hulls);
+    if (!P || P.x0 > SP) return NEG;
+    var x = P.x0, y = P.y0, stop = new Uint8Array(hulls.length);
+    for (var q = 0; q < P.segs.length; q++) {
+      var g = P.segs[q];
+      if (stop[g.h]) continue;
+      if (x + g.dx <= SP) { x += g.dx; y += g.dy; } else stop[g.h] = 1;
+    }
+    return y;
+  }
+  // Drop totals in G that cannot reach the score inc even with the most the other branches could add.
+  function prune(G, rest, inc) {
+    var U = hullSum(rest), tol = 1e-7 * (1 + Math.abs(inc));
+    for (var t = 0; t < G.length; t++) {
+      if (G[t] === NEG) continue;
+      var r = SP - t;
+      if (r < 0 || !(G[t] + U[r] >= inc - tol)) G[t] = NEG;
+    }
+  }
+  // Combine a list of branch results: G[s] = best score using exactly s SP over them, with the
+  // SP of the last branch at each step kept so the split can be walked back. others = envelopes of the
+  // branches outside this list, inc = a score some whole tree reaches (NEG: drop nothing).
+  function mergeAll(parts, others, inc) {
+    var G = parts[0].F, steps = [], hulls = null;
+    if (inc !== NEG) {
+      hulls = parts.map(function (q) { return hullOf(q.F); });
+      G = G.slice();
+      prune(G, hulls.slice(1).concat(others), inc);
+    }
+    for (var p = 1; p < parts.length; p++) {
+      var A = G, B = parts[p].F, RA = records(A), RB = records(B);
+      var W2 = Math.min(SP, (A.length - 1) + (B.length - 1)) + 1;
+      var Cc = new Float64Array(W2).fill(NEG), X = new Int32Array(W2).fill(-1);
+      for (var jj = 0; jj < RB.length; jj++) {
+        var j = RB[jj], vb = B[j], lim = W2 - 1 - j;
+        for (var ii = 0; ii < RA.length; ii++) {
+          var a = RA[ii];
+          if (a > lim) break;
+          var vv = A[a] + vb, t = a + j;
+          if (vv > Cc[t]) { Cc[t] = vv; X[t] = j; }
+        }
+      }
+      if (hulls) prune(Cc, hulls.slice(p + 1).concat(others), inc);
+      steps.push(X); G = Cc;
+    }
+    return { G: G, steps: steps, parts: parts };
+  }
+  function splitMerged(mg, sp, out) {
+    for (var p = mg.parts.length - 1; p >= 1; p--) { var j = mg.steps[p - 1][sp]; out[mg.parts[p].b] = j; sp -= j; }
+    out[mg.parts[0].b] = sp;
+  }
+  // Best pair x + y <= SP from two merged groups, in linear time (prefix best of the first group).
+  // Ties go to the tree that uses fewer SP.
+  function finalPair(GX, GY) {
+    var n = GX.length, PX = new Float64Array(n), PI = new Int32Array(n), best = NEG, at = -1;
+    for (var x = 0; x < n; x++) { if (GX[x] > best + EPS) { best = GX[x]; at = x; } PX[x] = best; PI[x] = at; }
+    var bv = NEG, bx = -1, by = -1;
+    for (var y = 0; y < GY.length && y <= SP; y++) {
+      if (GY[y] === NEG) continue;
+      var xm = Math.min(n - 1, SP - y);
+      if (xm < 0 || PI[xm] < 0) continue;
+      var vv = GY[y] + PX[xm], tot = PI[xm] + y;
+      if (vv > bv + EPS || (vv > bv - EPS && tot < bx + by)) { if (vv > bv) bv = vv; bx = PI[xm]; by = y; }
+    }
+    return bx < 0 ? null : { x: bx, y: by };
   }
 
-  var best = NEG;
-  for (s = 0; s < G.length; s++) if (G[s] > best) best = G[s];
-  if (best === NEG) return { ok: false };
-  var sStar = 0;
-  for (s = 0; s < G.length; s++) if (G[s] >= best - EPS) { sStar = s; break; }
-
-  // Walk back: SP per branch, then the level of every skill.
-  var xb = new Array(nb);
-  s = sStar;
-  for (b = nb - 1; b >= 1; b--) { xb[b] = AX[b - 1][s]; s -= xb[b]; }
-  xb[0] = s;
-  var levels = [];
-  for (b = 0; b < nb; b++) {
-    var list = job.branches[b], Wb = WS[b], mm = FM[b][xb[b]], ss = xb[b], lv = new Array(list.length);
-    for (i = list.length - 1; i >= 0; i--) {
-      var kk = list[i], c = CH[b][i][mm * Wb + ss], L = c & 127;
-      lv[i] = L;
-      ss -= kk.cum[L];
-      if (kk.root) mm = 0;
-      else { var bt = 1 << kk.col; mm = (c & 128) ? (mm | bt) : (mm & ~bt); }
+  var fixedRes = [];
+  for (var f = 0; f < fix.length; f++) fixedRes.push(branchDP(fix[f], 0));
+  // With no capped part, the last branch is paired in linear time with the merge of the others.
+  // With one, the branches without aux are merged once, dropping nothing (the rest changes with λ).
+  var groupX = null, lastFixed = null, hullX = null;
+  if (!cap) {
+    lastFixed = fixedRes.pop();
+    if (fixedRes.length) {
+      var hl = hullOf(lastFixed.F), all0 = fixedRes.map(function (q) { return hullOf(q.F); }).concat([hl]);
+      groupX = mergeAll(fixedRes, [hl], greedyValue(all0));
     }
-    levels.push(lv);
+  } else if (fixedRes.length) {
+    groupX = mergeAll(fixedRes, [], NEG);
+    hullX = hullOf(groupX.G);
   }
-  return { ok: true, value: best, spent: sStar, levels: levels, branchSP: xb };
+
+  function solveWith(lam) {
+    var dynRes = [], groupY;
+    if (cap) {
+      for (var d = 0; d < dyn.length; d++) dynRes.push(branchDP(dyn[d], lam));
+      var others = hullX ? [hullX] : [];
+      var inc = greedyValue(dynRes.map(function (q) { return hullOf(q.F); }).concat(others));
+      groupY = mergeAll(dynRes, others, inc);
+    } else {
+      dynRes.push(lastFixed);
+      groupY = mergeAll(dynRes, [], NEG);
+    }
+    var xs = new Array(nb), lv = [], pair;
+    if (groupX) {
+      pair = finalPair(groupX.G, groupY.G);
+      if (!pair) return null;
+      splitMerged(groupX, pair.x, xs);
+      splitMerged(groupY, pair.y, xs);
+    } else {
+      var GY = groupY.G, best = NEG, at = -1;
+      for (s = 0; s < GY.length; s++) if (GY[s] > best + EPS) { best = GY[s]; at = s; }
+      if (at < 0) return null;
+      splitMerged(groupY, at, xs);
+    }
+    var all = fixedRes.concat(lastFixed ? [lastFixed] : []).concat(cap ? dynRes : []);
+    for (b = 0; b < nb; b++) lv.push(null);
+    for (var r = 0; r < all.length; r++) lv[all[r].b] = walkBranch(all[r], xs[all[r].b]);
+    var spent = 0, base = 0, X = 0;
+    for (b = 0; b < nb; b++) for (i = 0; i < lv[b].length; i++) {
+      var k = job.branches[b][i];
+      spent += k.cum[lv[b][i]]; base += k.val[lv[b][i]];
+      if (k.aux) X += k.aux[lv[b][i]];
+    }
+    var value = base + (cap ? cap.w * Math.min(cap.c, X) : 0);
+    // This tree is the best for base + λ·aux, so base + λ·aux + (w − λ)·c is at least the best real score.
+    var bound = cap ? base + lam * X + (cap.w - lam) * cap.c : value;
+    return { ok: true, value: value, spent: spent, levels: lv, branchSP: xs, aux: X, lambda: lam, bound: bound };
+  }
+  function better(a, r) { return !a || (r && (r.value > a.value + EPS || (r.value > a.value - EPS && r.spent < a.spent))); }
+  // Branches are independent apart from the SP total, so each branch can take its part from any tree the
+  // λ search found. Try every mix (when there are not too many) and keep the best that fits the SP.
+  function mixTried(list) {
+    var opts = [], count = 1, b2, q;
+    for (b2 = 0; b2 < nb; b2++) {
+      var seen = {}, o = [];
+      for (q = 0; q < list.length; q++) {
+        var lv2 = list[q].levels[b2], key = lv2.join(',');
+        if (seen[key]) continue;
+        seen[key] = 1;
+        var sp2 = 0, v2 = 0, x2 = 0, sk2 = job.branches[b2];
+        for (var j2 = 0; j2 < sk2.length; j2++) { sp2 += sk2[j2].cum[lv2[j2]]; v2 += sk2[j2].val[lv2[j2]]; if (sk2[j2].aux) x2 += sk2[j2].aux[lv2[j2]]; }
+        o.push({ lv: lv2, sp: sp2, v: v2, x: x2 });
+      }
+      opts.push(o); count *= o.length;
+    }
+    if (count > 20000) return null;
+    var best = null, pick = new Array(nb);
+    (function rec(bb, sp3, v3, x3) {
+      if (sp3 > SP) return;
+      if (bb === nb) {
+        var r3 = { ok: true, value: v3 + cap.w * Math.min(cap.c, x3), spent: sp3, aux: x3, lambda: null, levels: pick.map(function (p) { return p.lv; }), branchSP: pick.map(function (p) { return p.sp; }) };
+        if (better(best, r3)) best = r3;
+        return;
+      }
+      for (var k3 = 0; k3 < opts[bb].length; k3++) { var p3 = opts[bb][k3]; pick[bb] = p3; rec(bb + 1, sp3 + p3.sp, v3 + p3.v, x3 + p3.x); }
+    })(0, 0, 0, 0);
+    return best;
+  }
+
+  var res, bound = Infinity;
+  if (!cap) res = solveWith(0);
+  else {
+    // λ = 0 ignores the capped part, λ = w counts it fully. The real score is best somewhere in between,
+    // where the sum of aux crosses the cap, so bisect on λ and keep the best real score seen.
+    var lo = 0, hi = cap.w, rLo = solveWith(lo), rHi = solveWith(hi), tried = [];
+    res = better(rLo, rHi) ? rHi : rLo;
+    if (rLo) { bound = Math.min(bound, rLo.bound); tried.push(rLo); }
+    if (rHi) { bound = Math.min(bound, rHi.bound); tried.push(rHi); }
+    if (rLo && rHi && rLo.aux < cap.c && rHi.aux > cap.c) {
+      for (var it = 0; it < LAMBDAS - 2; it++) {
+        if (bound - res.value < 1e-9 * (1 + Math.abs(bound))) break;   // proven best already
+        var mid = (lo + hi) / 2, rm = solveWith(mid);
+        if (!rm) break;
+        tried.push(rm);
+        bound = Math.min(bound, rm.bound);
+        if (better(res, rm)) res = rm;
+        if (rm.aux >= cap.c) hi = mid; else lo = mid;
+      }
+      var mixed = mixTried(tried);
+      if (better(res, mixed)) res = mixed;
+    }
+    if (res) res.bound = Math.max(res.value, bound);
+  }
+  if (report) report(1);
+  return res || { ok: false };
 }
 
 function solverWorkerMain() {
@@ -2892,7 +3126,14 @@ function solverWorkerMain() {
     ['Rygal', 'SteampunkKnight', 'Rygal (Alchemist)', '×1.01 damage per SP in Alchemist'],
   ];
   const TREE_VERSION = '8.4.2';   // "Version" in Copy JSON when the pasted text has none
-  const DEFAULTS = { dmg: 'Clan Ship', gold: 'Fairy', gw: 0.7, sp: '', stage: '', mode: 'reset', keepQol: true, sets: {}, sClone: 30, ttk: 8, limits: {}, paste: '' };
+  const DEFAULTS = { dmg: 'Clan Ship', gold: 'Fairy', gw: 0.7, pw: 0.5, mana: '', sp: '', stage: '', mode: 'reset', keepQol: true, sets: {}, sClone: 30, ttk: 8, limits: {}, paste: '' };
+  // Balance presets: [gold weight, push weight].
+  const PRESETS = { damage: [0, 0], balanced: [0.7, 0.5], push: [0.3, 1.5] };
+  const PRESET_HINTS = {
+    damage: 'Only damage counts. Gold, push speed and mana skills drop out unless you keep them.',
+    balanced: 'Gold counts 0.7× and push speed 0.5× as much as damage (0.7 is the community builder\'s gold weight). Gold skills win often: lower the gold weight for more damage.',
+    push: 'Push speed counts 1.5× as much as damage and gold 0.3×: more titan and stage skip.',
+  };
 
   /* ---------- Skill data ---------- */
   const nums = (csv) => (csv === '' ? null : csv.split(',').map(Number));
@@ -2903,7 +3144,7 @@ function solverWorkerMain() {
     return {
       i, id: r[0], name: r[1], note: r[2], branch: r[3], slot: r[4], tier: r[5], spReq: r[6],
       parent: r[7] || null, maxL: r[8], stage: r[9], bonusAll: r[10].split('|'), bonus: r[10].split('|').filter((x) => x !== 'None'),
-      cum, A: nums(r[12]), B: nums(r[13]), C: nums(r[14]), col: -1,
+      cum, A: nums(r[12]), B: nums(r[13]), C: nums(r[14]), D: r[15], col: -1,
     };
   });
   const BY_ID = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
@@ -2924,72 +3165,194 @@ function solverWorkerMain() {
     return list;
   });
 
-  /* ---------- Damage model ----------
-     This tool's own model. Game Hive does not publish the damage formulas, so they are built from the game's
-     bonus data (what each skill's bonuses are called and how big they are) and the TT2 wiki's description of
-     each damage source:
+  /* ---------- Model ----------
+     A tree's score is
 
-       Clan Ship        = Hero damage × Crit × Clan Ship × Companion × All damage
-       Pet              = Tap × Crit × Pet × Companion × All damage × pet attacks per second
-       Heavenly Strike  = Tap × Crit × Heavenly Strike × Twilight × All damage
-       Shadow Clone     = Tap × Crit × Shadow Clone × Twilight × Companion × All damage × clone hits per second
-       Dagger           = Tap × Crit × Dagger × All damage
-       Gold Gun         = Tap × Crit × Gold Gun × All damage
-       Tap              = Hero damage × Tap damage from heroes × Tap damage boosts
-       Fairy / Heart of Gold / Chesterson gold = All gold × that gold type's own boosts
+         damage  +  gold weight × gold  +  push weight × push speed  (+ a mana part, when you give your mana)
 
-     Each GROUP below is one of those factors. Its numbers say how many times it multiplies each damage type
-     (columns: Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger, Gold Gun) and each gold type (Fairy,
-     Heart of Gold, Chesterson). A skill bonus feeds one or more groups, so a tree's score is the sum over
-     skills of weight × log10(bonus): the log10 of the damage multiplier.
-     Spells and QTEs count as active, because they are what you push with. */
-  const TAPS_PER_SEC = 10;          // your own taps per second while tapping
-  const PET_TAPS = 20;              // taps per pet attack before Pet Evolution (wiki: "every 20 taps")
-  const CLONE_HITS = 1;             // Shadow Clone hits per second before Phantom Vengeance ("tap damage per second")
-  const POISON_STACKS = 10;         // Poison Edge's max stacks (game data, bonus D)
-  const NIGHTMARE_CHANCE = 0.0013;  // Nightmare Puppeteer chance per special attempt (game data, bonus D)
-  const LIGHTNING_CHANCE = 0.02;    // Lightning Strike chance per special attempt (game data, bonus D)
-  const HERO_SKILLS_DMG = 50;       // all hero skills together multiply damage by about 10^50 (estimate)
-  const HERO_SKILLS_GOLD = 25;      // and gold by about 10^25 (estimate)
-  // Spells that multiply each damage type (Dimensional Shift boosts each one), and the equipment and pet bonuses
-  // that do (Combat Techniques boosts each one). Order: Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger, Gold Gun.
-  const SPELLS_USED = [
-    ['War Cry', 'Deadly Strike', 'Thunder Ship'],
-    ['War Cry', 'Deadly Strike', 'Fire Sword', 'Dual Summon'],
-    ['War Cry', 'Deadly Strike', 'Fire Sword', 'Heavenly Strike', 'Twilight Fairies'],
-    ['War Cry', 'Deadly Strike', 'Fire Sword', 'Shadow Clone', 'Twilight Fairies'],
-    ['War Cry', 'Deadly Strike', 'Fire Sword', 'Blade Stream'],
-    ['War Cry', 'Deadly Strike', 'Fire Sword', 'Golden Missile'],
+     each as log10 of a multiplier: ×10 damage adds 1, and so does ×10 push speed when the push weight is 1.
+
+     Damage and gold. Every skill bonus multiplies one family of damage or gold. How much a family moves each
+     damage type is the community's build exponents (the ones rawrzcookie's Skill Tree Builder uses), checked
+     against the wiki's description of each build: a Shadow Clone build, for example, gets 0.6 of the gain from
+     hero damage. Each GROUP below is one family, with its exponent for each damage type (Clan Ship, Pet,
+     Heavenly Strike, Shadow Clone, Dagger, Gold Gun) and gold type (Fairy, Heart of Gold, Chesterson).
+
+     Push speed (pushLog). How many stages a minute you clear: titan skip of your build's attack (fewer titans to
+     kill in a stage), its stage skip (stages jumped when it hits a boss), and Cloaking.
+
+     Mana (manaParts). Mana made a second over mana your spells use a second. It counts only until your spells
+     stay up: below that, spells are up for that share of the time, so damage and Hand of Midas gold drop with it.
+
+     Push speed and mana are sums, not products, so one skill's share depends on the others. Each skill is
+     measured with the other skills held at a reference tree: your tree now at first, then the last result. */
+  const HERO = [1, 0.5, 0.5, 0.6, 0.5, 0.9];       // hero damage and War Cry
+  const TAP = [0, 1, 1, 0.6, 1, 0.45];             // tap damage and Fire Sword
+  const DS = [0.5, 0.7, 0, 0.6, 0.75, 0.6];        // Deadly Strike
+  const MIDAS = [0.6, 0.6, 1];                     // Hand of Midas, by gold type
+  const only = (i) => [0, 1, 2, 3, 4, 5].map((j) => (j === i ? 1 : 0));
+
+  // Spells: what they multiply, mana at spell level 30 and 35, seconds one cast lasts, the multi-cast skill and
+  // the skill bonus that adds seconds. Heavenly Strike is cast again every 3 s and Golden Missile when its 315 s
+  // cooldown ends, so their time is the cooldown. Mana, seconds and cooldowns: game data (ActiveSkillInfo).
+  const SPELL_INFO = [
+    { key: 'HelperBoost', name: 'War Cry', d: HERO, mana: [186, 328], time: 30, mc: 'HelperBoostMultiCastSkill', dur: ['HelperDmgSkillBoost', 'B'] },
+    { key: 'CritBoost', name: 'Deadly Strike', d: DS, mana: [163, 287], time: 30, mc: 'GuidedBlade', dur: ['CritSkillBoostDmg', 'B'] },
+    { key: 'TapBoost', name: 'Fire Sword', d: TAP, mana: [151, 266], time: 30, mc: 'TapBoostMultiCastSkill', dur: ['FireTapSkillBoost', 'B'] },
+    { key: 'BurstDamage', name: 'Heavenly Strike', d: only(2), mana: [57, 65], time: 3, mc: 'BurstDamageMultiCastSkill' },
+    { key: 'ShadowClone', name: 'Shadow Clone', d: only(3), mana: [227, 400], time: 60, mc: 'ShadowCloneMultiCastSkill', dur: ['CloneSkillBoost', 'A'] },
+    { key: 'DualPet', name: 'Dual Summon', d: only(1), mana: [239, 420], time: 30, mc: 'DualPetMultiCast', dur: ['DualPetBoost', 'B'] },
+    { key: 'StreamOfBlades', name: 'Blade Stream', d: only(4), mana: [233, 410], time: 30, mc: 'StreamOfBladesMultiCastSkill', dur: ['CriticalHit', 'C'] },
+    { key: 'ThunderVolley', name: 'Thunder Ship', d: only(0), mana: [189, 331], time: 80, mc: 'ClanShipVoltageMultiCastSkill', dur: ['ClanShipVoltage', 'C'] },
+    { key: 'TwilightFairy', name: 'Twilight Fairies', d: [0, 0, 1, 1, 0, 0], mana: [191, 333], time: 30, mc: 'TwilightGatheringMultiCastSkill', dur: ['TwilightGathering', 'B'] },
+    { key: 'HandOfMidas', name: 'Hand of Midas', g: MIDAS, mana: [192, 338], time: 30, mc: 'HandOfMidasMultiCastSkillBoost', dur: ['MidasSkillBoost', 'B'] },
+    { key: 'GoldenMissile', name: 'Golden Missile', mana: [171, 195], time: 315 },
   ];
-  const SPELLS_USED_GOLD = ['Hand of Midas'];
-  const EQUIP_USED = [0, 1, 2, 3, 4, 5].map((i) => ['Sword', 'Hat', 'Aura', 'Slash'].concat(i === 1 ? ['your pet\'s Pet Damage'] : []));
-  const EQUIP_USED_GOLD = ['Suit'];
+  const SPELL_BY_KEY = Object.fromEntries(SPELL_INFO.map((s) => [s.key, s]));
+  // Multi-cast, by stack (1-5), game data (ActiveSkillMultiCastInfo): mana of each extra cast, the spell's
+  // amount, and the stacks' second bonus.
+  const STACK_MANA = [350, 500, 800, 1300, 1750];
+  const HS_STACK_MANA = [180, 250, 335, 450, 600];
+  const STACK_AMOUNT = [10, 100, 1e3, 1e4, 1e5];
+  const MIDAS_STACK_AMOUNT = [100, 1e4, 1e6, 1e8, 1e9];
+  const MIDAS_STACK_SPECIALTY = [10, 100, 1e3, 1e4, 5e4];    // gold specialty (Fairy and Heart of Gold gold)
+  const HS_STACK_SKIP = [1.46, 1.7, 1.94, 2.18, 2.27];       // × Heavenly Strike stage skip
+  const PET_STACK_SKIP = [1.02, 1.04, 1.06, 1.08, 1.09];     // × pet stage skip (Dual Summon)
+  const DAGGER_STACK_SKIP = [2, 4, 6, 8, 9];                 // + dagger stage skip (Blade Stream)
+  const CLONE_STACK_SKIP = [1.05, 1.1, 1.15, 1.2, 1.21];     // × Shadow Clone stage skip (Twilight Fairies)
+  const WARCRY_STACK_RATE = [1.1, 1.2, 1.32, 1.45, 1.5];     // × companion attack rate (War Cry)
+
+  // log10 of all multiplicative hero skills of one kind together, from the game's hero skill table (HelperSkillInfo).
+  const HERO_SKILL_LOG = { all: 5.32, hero: 5.42, tap: 2.66, crit: 2.37, clone: 0.52, gold: 5.25, fairy: 0.25, boss: 3.68, chest: 3.63, multi: 0.94 };
+  const HERO_SKILLS_D = [0, 1, 2, 3, 4, 5].map((i) => HERO_SKILL_LOG.all + HERO_SKILL_LOG.crit + HERO[i] * HERO_SKILL_LOG.hero +
+    TAP[i] * HERO_SKILL_LOG.tap + (i === 3 ? HERO_SKILL_LOG.clone : 0));
+  const HERO_SKILLS_G = [HERO_SKILL_LOG.gold + HERO_SKILL_LOG.fairy + HERO_SKILL_LOG.chest, HERO_SKILL_LOG.gold + HERO_SKILL_LOG.boss,
+    HERO_SKILL_LOG.gold + HERO_SKILL_LOG.chest + HERO_SKILL_LOG.multi];
+  // Dimensional Shift boosts every spell while Shadow Clone is up, so it counts as much as all spells together.
+  const DSHIFT_D = [0, 1, 2, 3, 4, 5].map((i) => SPELL_INFO.reduce((t, s) => t + (s.d ? s.d[i] : 0), 0));
+
   const GROUPS = {
-    hero:       { d: [1, 1, 1, 1, 1, 1], name: 'Hero damage' },               // tap damage comes from heroes late game
-    tdfh:       { d: [0, 1, 1, 1, 1, 1], name: 'Tap damage from heroes' },
-    tap:        { d: [0, 1, 1, 0, 1, 0], name: 'Tap damage' },                // SC and Gold Gun builds skip Tap Damage
-    tapAct:     { d: [0, 1, 1, 1, 1, 1], name: 'Fire Sword / active tap damage' },
-    crit:       { d: [1, 1, 1, 1, 1, 1], name: 'Critical / Deadly Strike damage' },
-    comp:       { d: [1, 1, 0, 1, 0, 0], name: 'Companion damage' },          // pet, clan ship and clone
-    ship:       { d: [1, 0, 0, 0, 0, 0], name: 'Clan Ship damage' },
-    pet:        { d: [0, 1, 0, 0, 0, 0], name: 'Pet damage' },
-    hs:         { d: [0, 0, 1, 0, 0, 0], name: 'Heavenly Strike damage' },
-    twi:        { d: [0, 0, 1, 1, 0, 0], name: 'Twilight damage' },
-    clone:      { d: [0, 0, 0, 1, 0, 0], name: 'Shadow Clone damage' },
-    dagger:     { d: [0, 0, 0, 0, 1, 0], name: 'Dagger damage' },
-    gun:        { d: [0, 0, 0, 0, 0, 1], name: 'Gold Gun damage' },
-    all:        { d: [1, 1, 1, 1, 1, 1], name: 'All damage' },
-    spells:     { d: SPELLS_USED.map((s) => s.length), g: [1, 1, 1].map(() => SPELLS_USED_GOLD.length), name: 'Each spell that feeds it' },
-    equip:      { d: EQUIP_USED.map((s) => s.length), g: [1, 1, 1].map(() => EQUIP_USED_GOLD.length), name: 'Each equipment / pet bonus that feeds it' },
-    heroSkills: { d: [HERO_SKILLS_DMG, HERO_SKILLS_DMG, HERO_SKILLS_DMG, HERO_SKILLS_DMG, HERO_SKILLS_DMG, HERO_SKILLS_DMG],
-                  g: [HERO_SKILLS_GOLD, HERO_SKILLS_GOLD, HERO_SKILLS_GOLD], name: 'log10 of all hero skills' },
-    gold:       { g: [1, 1, 1], name: 'All gold' },
-    fairy:      { g: [1, 0, 0], name: 'Fairy gold' },
-    boss:       { g: [0, 1, 0], name: 'Boss gold (Heart of Gold)' },
-    chest:      { g: [0, 0, 1], name: 'Chesterson gold' },
+    hero:     { d: HERO, name: 'Hero damage' },
+    tdfh:     { d: [0, 1, 1, 1, 1, 1], name: 'Tap damage from heroes' },
+    tap:      { d: TAP, name: 'Tap damage and Fire Sword' },
+    crit:     { d: [1, 1, 1, 1, 1, 1], name: 'Crit damage' },
+    ds:       { d: DS, name: 'Deadly Strike' },
+    dsCrit:   { d: [1, 1, 0, 1, 1, 1], name: 'Crit damage during Deadly Strike' },
+    comp:     { d: [1, 1, 0, 1, 0, 0], name: 'Companion damage (pet, clan ship, clone)' },
+    ship:     { d: only(0), name: 'Clan Ship damage' },
+    pet:      { d: only(1), name: 'Pet damage' },
+    hs:       { d: only(2), name: 'Heavenly Strike damage' },
+    clone:    { d: only(3), name: 'Shadow Clone damage' },
+    dagger:   { d: only(4), name: 'Dagger damage' },
+    gun:      { d: only(5), name: 'Gold Gun damage' },
+    twi:      { d: [0, 0, 1, 1, 0, 0], name: 'Twilight Fairies' },
+    all:      { d: [1, 1, 1, 1, 1, 1], name: 'All damage' },
+    dshift:   { d: DSHIFT_D, g: MIDAS, name: 'Every spell the build casts' },
+    equip:    { d: [4, 3.5, 3.75, 3.6, 3.65, 3.9], g: [1, 1, 1], name: 'Equipment and pet bonuses' },
+    heroSk:   { d: HERO_SKILLS_D, g: HERO_SKILLS_G, name: 'log10 of the multiplicative hero skills' },
+    gold:     { g: [1, 1, 1], name: 'All gold' },
+    fairy:    { g: [1, 0, 0], name: 'Fairy gold' },
+    boss:     { g: [0, 1, 0], name: 'Boss gold (Heart of Gold)' },
+    chest:    { g: [0, 0, 1], name: 'Chesterson gold' },
+    chestAmt: { g: [1, 0, 1], name: 'Chesterson amount' },
+    midas:    { g: MIDAS, name: 'Hand of Midas' },
+    gspec:    { g: [1, 1, 0], name: 'Gold specialty' },
+    push:     { name: 'Push speed' },
+    mana:     { name: 'Mana' },
   };
+
+  // Fixed numbers the game data does not give. They set how big push speed and mana effects are.
+  const TAPS_PER_SEC = 10;        // your own taps per second while pushing
+  const PET_TAPS = 20;            // taps per pet attack before Pet Evolution (wiki: "every 20 taps")
+  const CLONE_RATE_BASE = 4;      // Shadow Clone attacks per second before Phantom Vengeance (community value)
+  const TITANS = 30;              // titans in a stage before the boss ("a few tens" since version 6.0)
+  const BOSS_AS_TITANS = 10;      // a boss takes as long as this many titans
+  const STAGE_SECONDS = 5;        // seconds per stage while pushing (turns Golden Missile's cooldown into stages)
+  const MANNI_PER_SEC = 0.1;      // Manni Mana monsters a second (the tree's spawn chance is 0: it comes from elsewhere)
   const LOG_SET = Math.log10(1.01);
   const lg = (x) => (x > 0 ? Math.log10(x) : 0);   // log10 of a bonus, treating 0 (not unlocked) as ×1
+
+  // Bonus k ('A', 'B', 'C') of skill id at the level L(id) gives, or d when the skill is at level 0.
+  const bonus = (L, id, k, d) => { const l = L(id); return l > 0 ? BY_ID[id][k][l] : d; };
+  // Stacks of a multi-cast skill: its B plus one per Forsaken Battlemage / Flowering Falconer, at most 5.
+  const stacksOf = (L, id, cfg) => { const l = L(id); return l > 0 ? Math.min(5, BY_ID[id].B[l] + cfg.mc) : 0; };
+  const stackBonus = (L, cfg, spell, table, d) => { const n = stacksOf(L, SPELL_BY_KEY[spell].mc, cfg); return n ? table[n - 1] : d; };
+
+  // log10 of how fast you clear stages, for levels L(id). Each stage has TITANS titans and a boss. Titan skip k
+  // kills 1 + k titans a hit; stage skip S moves you 1 + S stages each time you clear one.
+  function pushLog(L, cfg) {
+    const v = (id, k) => bonus(L, id, k, 0);
+    let k = 0, S = 0;
+    switch (cfg.di) {
+      case 0: k = v('ClanShipDmg', 'B'); S = v('ClanShipStun', 'C'); break;
+      case 1: k = v('PetQTE', 'B'); S = (v('PetQTE', 'C') + v('BossDmgQTE', 'C')) * stackBonus(L, cfg, 'DualPet', PET_STACK_SKIP, 1); break;
+      case 2: k = v('BurstSkillBoost', 'B'); S = v('BurstSkillMana', 'B') * stackBonus(L, cfg, 'BurstDamage', HS_STACK_SKIP, 1); break;
+      case 3: k = v('CloneSkillBoost', 'B'); S = v('CloneSkillBoost', 'C') * stackBonus(L, cfg, 'TwilightFairy', CLONE_STACK_SKIP, 1); break;
+      case 4: k = v('UltraDagger', 'C'); S = v('PoisonedBlade', 'C') + stackBonus(L, cfg, 'StreamOfBlades', DAGGER_STACK_SKIP, 0); break;
+      default: k = v('GoldGun', 'B');
+        S = v('MagnumOpus', 'B') + v('ExplosivesExpert', 'B') * STAGE_SECONDS / (SPELL_BY_KEY.GoldenMissile.time - v('ExplosivesExpert', 'A'));
+    }
+    S += v('Cloaking', 'A') * bonus(L, 'Cloaking', 'B', 0);   // chance per boss × stages
+    return Math.log10(1 + S) + Math.log10((TITANS + BOSS_AS_TITANS) / (TITANS / (1 + k) + BOSS_AS_TITANS));
+  }
+
+  // Mana a second your spells use (need), and what Mana Siphon and Manni Mana make, for levels L(id).
+  // A cast with n stacks costs the spell's mana plus the first n extra-cast costs. Dimensional Shift makes
+  // other spells' timers tick at rate B while Shadow Clone is up (Shadow Clone is always cast, for that bonus).
+  function manaParts(L, cfg) {
+    const rate = bonus(L, 'BossTimer', 'B', 1);
+    let need = 0;
+    for (const sp of cfg.cast) {
+      let cost = sp.mana[cfg.lv35 ? 1 : 0];
+      if (sp.key === 'BurstDamage') cost *= bonus(L, 'BurstSkillMana', 'A', 1);
+      const n = sp.mc ? stacksOf(L, sp.mc, cfg) : 0, tab = sp.key === 'BurstDamage' ? HS_STACK_MANA : STACK_MANA;
+      for (let j = 0; j < n; j++) cost += tab[j];
+      let time = sp.time;
+      if (sp.key === 'GoldenMissile') time -= bonus(L, 'ExplosivesExpert', 'A', 0);
+      else if (sp.dur) { time += bonus(L, sp.dur[0], sp.dur[1], 0); if (sp.key !== 'ShadowClone') time /= rate; }
+      need += cost / time;
+    }
+    const taps = TAPS_PER_SEC + bonus(L, 'Frenzy', 'B', 0) + bonus(L, 'SummonerAutoTap', 'C', 0);
+    const specials = cfg.specialRate * bonus(L, 'PuppetMaster', 'B', 1);
+    const siphon = bonus(L, 'ManaStealSkillBoost', 'B', 0) * (taps + specials) * bonus(L, 'ManaStealSkillBoost', 'A', 0);
+    const manni = MANNI_PER_SEC * bonus(L, 'ManaMonster', 'A', 0);
+    return { need, siphon, manni, mult: bonus(L, 'MPCapacityBoost', 'B', 1) };
+  }
+  // log10 of mana made over mana used. cfg.R0 is your other mana a second (regen), worked out from "Mana now".
+  function manaLog(L, cfg) {
+    const m = manaParts(L, cfg);
+    return Math.log10((cfg.R0 + m.siphon + m.manni) * m.mult / m.need);
+  }
+
+  // Settings for the model. o: { di, gi, gw, pw, sets, sClone, ttk, manaPct, cur, ref, roco } (all optional).
+  // cur = your levels now (for "Mana now"), ref = the reference tree for push speed and mana.
+  function modelConfig(o) {
+    o = o || {};
+    const di = o.di || 0, gi = o.gi || 0, sets = o.sets || {};
+    const sClone = Math.max(1, Math.min(35, o.sClone || 30)), ttk = o.ttk || 8;
+    const cfg = {
+      di, gi, gw: o.gw == null ? 0.7 : o.gw, pw: o.pw == null ? 0.5 : o.pw,
+      mc: (sets.FB ? 1 : 0) + (sets.FF ? 1 : 0),
+      spellBase: sets.tFA ? 34 : 29, lv35: !!sets.tFA,
+      specialRate: CLONE_RATE[sClone - 1],                                        // Shadow Clone special attempts a second
+      lsTries: Math.floor(BY_ID.CritSkillBoost.D * CLONE_RATE[sClone - 1] * ttk),  // Lightning Strikes per boss
+      mythic: BRANCHES.map((b) => !!sets[b.set]),
+      roco: o.roco !== false,
+      cur: o.cur || {}, ref: o.ref || o.cur || {},
+      manaPct: o.manaPct > 0 ? o.manaPct : null,
+    };
+    // Spells the build casts: the ones that add to its damage, Shadow Clone (for Dimensional Shift), Hand of Midas
+    // when gold counts, and Golden Missile for Gold Gun (it skips stages).
+    cfg.cast = SPELL_INFO.filter((s) => (s.d && s.d[di] > 0) || s.key === 'ShadowClone' || (s.g && cfg.gw > 0) || (s.key === 'GoldenMissile' && di === 5));
+    cfg.manaW = 1 + cfg.gw * MIDAS[gi] + cfg.pw;   // spells down a share of the time cost that share of damage, Midas gold and push speed
+    cfg.R0 = 1;
+    if (cfg.manaPct) {
+      const m = manaParts((id) => cfg.cur[id] || 0, cfg);
+      const made = (cfg.manaPct / 100) * m.need / m.mult;   // what your tree now makes before Limit Break
+      cfg.R0 = Math.max(0.1 * made, made - m.siphon - m.manni);
+    }
+    return cfg;
+  }
 
   // Lightning Strike: each strike removes a share of the titan's remaining health, and every later strike is
   // weaker by the efficiency factor. Removing a share s of the health is worth ×1/(1 − s) damage.
@@ -3000,100 +3363,154 @@ function solverWorkerMain() {
     return t;
   }
 
-  // What each skill does in the model: a list of { g: group, f: level -> log10 multiplier, text }.
-  // A, B and C are the skill's bonuses in the order the game lists them (see the bonus names in the data).
+  // What each skill does: a list of { g: group, f: level -> log10 multiplier, text }. Push speed and mana terms
+  // have no f (pushLog and manaParts work them out). A, B and C are the skill's bonuses in the game's order.
   function skillTerms(sk, cfg) {
     const A = sk.A, B = sk.B || [], C = sk.C || [];
     const T = (g, f, text) => ({ g, f, text });
+    const P = (text) => ({ g: 'push', text }), M = (text) => ({ g: 'mana', text });
     const a = (l) => lg(A[l]), b = (l) => lg(B[l]), c = (l) => lg(C[l]);
-    const multi = (l) => (l > 0 ? (B[l] + cfg.mc) * lg(A[l]) : 0);
-    const cap = (spell) => (l) => lg(SPELLS[spell][cfg.spellBase + (B[l] || 0)]) - lg(SPELLS[spell][cfg.spellBase]);
-    const rate = (base, extra) => (l) => Math.log10((base + (extra[l] || 0)) / base);
-    const MULTI_TEXT = 'A per cast, (B + extra casts) casts';
+    const n = (l) => (l > 0 ? Math.min(5, B[l] + cfg.mc) : 0);
+    const multi = (table) => (l) => (n(l) ? lg(table[n(l) - 1]) + n(l) * a(l) : 0);
+    const STACKS = 'stack amount × A per stack (B stacks + extra casts, max 5)';
+    const STACK_MANA_TEXT = 'mana for each stack';
+    const cap = (spell) => (l) => lg(SPELLS[spell][cfg.spellBase + (l > 0 ? B[l] : 0)]) - lg(SPELLS[spell][cfg.spellBase]);
+    const rate = (base, arr) => (l) => Math.log10((base + (l > 0 ? arr[l] : 0)) / base);
+    const stackTerm = (g, table, text) => T(g, (l) => (n(l) ? lg(table[n(l) - 1]) : 0), text);
     switch (sk.id) {
       // Knight
       case 'TapDmg': return [T('tap', a, 'A')];
       case 'TapDmgFromHelpers': return [T('tdfh', a, 'A')];
-      case 'BurstSkillBoost': return [T('hs', a, 'A')];
+      case 'BurstSkillBoost': return [T('hs', a, 'A'), P('B titan skip (Heavenly Strike)')];
       case 'FairyGold': return [T('fairy', a, 'A')];
       case 'HeavyStrikes': return [T('crit', a, 'A (crit chance B left out)')];
-      case 'FairyChance': return [T('fairy', (l) => Math.log10(1 + (A[l] || 0)), '(1 + A) fairies per spawn')];
-      case 'Frenzy': return [T('tapAct', a, 'A'), T('pet', rate(TAPS_PER_SEC, B), `(${TAPS_PER_SEC} + B taps/s) / ${TAPS_PER_SEC}`)];
-      case 'BurstDamageMultiCastSkill': return [T('hs', multi, MULTI_TEXT)];
-      case 'TwilightGathering': return [T('twi', a, 'A')];
+      case 'BurstSkillMana': return [P('B stage skip (Heavenly Strike)'), M('× A Heavenly Strike mana')];
+      case 'FairyChance': return [T('fairy', (l) => Math.log10(1 + (l > 0 ? A[l] : 0)), '1 + A more fairies')];
+      case 'Frenzy': return [T('tap', a, 'A'), T('pet', rate(TAPS_PER_SEC, B), `(${TAPS_PER_SEC} + B taps/s) / ${TAPS_PER_SEC}`), M('+B taps/s for Mana Siphon')];
+      case 'BurstDamageMultiCastSkill': return [T('hs', multi(STACK_AMOUNT), STACKS), P('stacks × Heavenly Strike stage skip'), M(STACK_MANA_TEXT)];
+      case 'TwilightGathering': return [T('twi', a, 'A'), M('+B s Twilight Fairies')];
       case 'TwilightBell': return [T('twi', a, 'A'), T('hs', cap('BurstDamage'), 'Heavenly Strike spell +B levels'),
         T('twi', cap('TwilightFairy'), 'Twilight Fairies spell +B levels')];
-      case 'TwilightGatheringMultiCastSkill': return [T('twi', multi, MULTI_TEXT), T('twi', c, 'C (gloom damage)')];
+      case 'TwilightGatheringMultiCastSkill': return [T('twi', multi(STACK_AMOUNT), STACKS), T('twi', c, 'C (gloom damage)'),
+        P('stacks × Shadow Clone stage skip'), M(STACK_MANA_TEXT)];
       // Summoner
-      case 'PetDmg': return [T('pet', a, 'A'), T('pet', (l) => Math.log10(PET_TAPS / (PET_TAPS - (B[l] || 0))), `${PET_TAPS} / (${PET_TAPS} − B) pet attacks`)];
-      case 'FireTapSkillBoost': return [T('tapAct', a, 'A')];
+      case 'PetDmg': return [T('pet', a, 'A'), T('pet', (l) => Math.log10(PET_TAPS / (PET_TAPS - (l > 0 ? B[l] : 0))), `${PET_TAPS} / (${PET_TAPS} − B) pet attacks`)];
+      case 'FireTapSkillBoost': return [T('tap', a, 'A (Fire Sword)'), M('+B s Fire Sword')];
       case 'PetGoldQTE': return [T('boss', a, 'A')];
       case 'PetEquipmentBoost': return [T('comp', a, 'A')];
-      case 'PetBonusBoost': return [T('pet', a, 'A'), T('tapAct', b, 'B (Fire Sword)')];
-      case 'PetQTE': case 'BossDmgQTE': case 'DualPetBoost': return [T('pet', a, 'A')];
+      case 'PetBonusBoost': return [T('pet', a, 'A'), T('tap', b, 'B (Fire Sword)')];
+      case 'PetQTE': return [T('pet', a, 'A'), P('B titan skip, C stage skip (pet)')];
       case 'CombatTechniques': return [T('equip', a, 'A on each bonus')];
-      case 'TapBoostMultiCastSkill': return [T('tapAct', multi, MULTI_TEXT)];
+      case 'TapBoostMultiCastSkill': return [T('tap', multi(STACK_AMOUNT), STACKS), M(STACK_MANA_TEXT)];
+      case 'BossDmgQTE': return [T('pet', (l) => (l > 0 ? lg(A[l] / B[l]) : 0), 'A / B (B shortens the QTE cooldown)'), P('C stage skip (pet)')];
+      case 'DualPetBoost': return [T('pet', a, 'A'), M('+B s Dual Summon')];
       case 'SummonerAutoTap': return [T('pet', a, 'A'), T('pet', cap('DualPet'), 'Dual Summon spell +B levels'),
-        T('tapAct', cap('TapBoost'), 'Fire Sword spell +B levels'), T('pet', rate(TAPS_PER_SEC, C), `(${TAPS_PER_SEC} + C taps/s) / ${TAPS_PER_SEC}`)];
-      case 'DualPetMultiCast': return [T('pet', multi, MULTI_TEXT)];
+        T('tap', cap('TapBoost'), 'Fire Sword spell +B levels'), T('pet', rate(TAPS_PER_SEC, C), `(${TAPS_PER_SEC} + C taps/s) / ${TAPS_PER_SEC}`),
+        M('+C taps/s for Mana Siphon')];
+      case 'DualPetMultiCast': return [T('pet', multi(STACK_AMOUNT), STACKS), P('stacks × pet stage skip'), M(STACK_MANA_TEXT)];
       // Warlord
-      case 'AllHelperDmg': case 'HelperDmgSkillBoost': case 'ClanQTE': case 'HelperDmgQTE': return [T('hero', a, 'A')];
-      case 'HelperInspiredWeaken': return [T('hero', a, 'A (your top hero is inspired)')];
-      case 'HelperBoost': return [T('heroSkills', (l) => A[l] || 0, 'hero skills ^ (1 + A)')];
-      case 'ClanShipDmg': return [T('ship', a, 'A')];
-      case 'ClanShipStun': return [T('all', a, 'A (titan stunned)')];
-      case 'HelperBoostMultiCastSkill': return [T('hero', multi, MULTI_TEXT)];
-      case 'ClanShipVoltage': return [T('ship', a, 'A (Thunder Ship)'), T('ship', b, 'B (Thunder Volley)')];
-      case 'ClanShipVoltageMultiCastSkill': return [T('ship', multi, MULTI_TEXT)];
+      case 'AllHelperDmg': case 'ClanQTE': return [T('hero', a, 'A')];
+      case 'HelperDmgSkillBoost': return [T('hero', a, 'A (War Cry)'), M('+B s War Cry')];
+      case 'HelperInspiredWeaken': return [T('hero', a, 'A (your top hero is inspired; count B left out)')];
+      case 'HelperBoost': return [T('heroSk', (l) => (l > 0 ? A[l] : 0), 'hero skills ^ (1 + A)')];
+      case 'ClanShipDmg': return [T('ship', a, 'A'), P('B titan skip (clan ship)')];
+      case 'ClanShipStun': return [T('all', a, 'A (titan stunned)'), P('C stage skip (clan ship)')];
+      case 'HelperDmgQTE': return [T('hero', (l) => sk.D * a(l), `A ^ ${sk.D} bounces`)];
+      case 'HelperBoostMultiCastSkill': return [T('hero', multi(STACK_AMOUNT), STACKS),
+        stackTerm('comp', WARCRY_STACK_RATE, 'companion attack rate from stacks'), M(STACK_MANA_TEXT)];
+      case 'ClanShipVoltage': return [T('ship', (l) => a(l) + b(l), 'A × B (Thunder Ship, Thunder Volley)'), M('+C s Thunder Ship')];
+      case 'ClanShipVoltageMultiCastSkill': return [T('ship', multi(STACK_AMOUNT), STACKS), M(STACK_MANA_TEXT)];
       // Sorcerer
-      case 'CloneDmg': return [T('clone', a, 'A'), T('clone', rate(CLONE_HITS, B), `(${CLONE_HITS} + B hits/s) / ${CLONE_HITS}`)];
-      case 'BossTimer': return [T('spells', a, 'A on each spell')];
+      case 'CloneDmg': return [T('clone', a, 'A'), T('clone', rate(CLONE_RATE_BASE, B), `(${CLONE_RATE_BASE} + B attacks/s) / ${CLONE_RATE_BASE}`)];
+      case 'MPCapacityBoost': return [M('× B all mana (pool size A left out)')];
+      case 'CloneSkillBoost': return [P('B titan skip, C stage skip (Shadow Clone)'), M('+A s Shadow Clone')];
+      case 'ManaStealSkillBoost': return [M('A mana per proc, chance B per tap and special attempt')];
+      case 'ManaMonster': return [M('A mana per Manni')];
+      case 'BossTimer': return [T('dshift', a, 'A on each spell'), M('spell timers tick at rate B while Shadow Clone is up')];
       case 'CritSkillBoost': return [T('all', (l) => lightning(A[l], B[l], cfg.lsTries), '1 / (health left after A, efficiency B)')];
       case 'ForbiddenContract': return [T('all', a, 'A (contract active)')];
-      case 'ShadowCloneMultiCastSkill': return [T('clone', multi, MULTI_TEXT)];
-      case 'PuppetMaster': return [T('clone', (l) => Math.log10(1 + cfg.specialRate * (B[l] || 0) * NIGHTMARE_CHANCE * Math.max(0, (A[l] || 0) - 1) / CLONE_HITS),
-        `1 + special attempts/s × B × ${NIGHTMARE_CHANCE} × (A − 1)`)];
+      case 'ShadowCloneMultiCastSkill': return [T('clone', multi(STACK_AMOUNT), STACKS), M(STACK_MANA_TEXT)];
+      case 'PuppetMaster': return [T('clone', (l) => Math.log10(1 + cfg.specialRate * (l > 0 ? B[l] : 1) * sk.D * Math.max(0, (A[l] || 0) - 1) / CLONE_RATE_BASE),
+        `1 + special attempts/s × B × ${sk.D} × (A − 1) / ${CLONE_RATE_BASE}`), M('× B special attempts for Mana Siphon')];
       case 'TerrifyingPact': return [T('gold', a, 'A (Forbidden Contract)'), T('all', (l) => (cfg.roco ? b(l) : 0), 'B (Royal Contract, if you can take it)')];
       // Rogue
-      case 'OfflineGold': return [T('gold', a, 'A')];
-      case 'CritSkillBoostDmg': case 'Backstab': return [T('crit', a, 'A')];
-      case 'UltraDagger': return [T('dagger', a, 'A')];
-      case 'PoisonedBlade': return [T('all', (l) => Math.log10(1 + POISON_STACKS * Math.max(0, (A[l] || 1) - 1)), `1 + ${POISON_STACKS} stacks × (A − 1)`)];
+      case 'OfflineGold': case 'RoyalContract': return [T('gold', a, 'A')];
+      case 'CritSkillBoostDmg': return [T('ds', a, 'A'), M('+B s Deadly Strike')];
+      case 'Backstab': return [T('dsCrit', a, 'A')];
+      case 'UltraDagger': return [T('dagger', a, 'A'), P('C titan skip (dagger)')];
+      case 'Cloaking': return [P('chance A per boss to skip B stages (every build)')];
+      case 'PoisonedBlade': return [T('all', (l) => Math.log10(1 + sk.D * (l > 0 ? A[l] : 0)), `1 + ${sk.D} stacks × A`), P('C stage skip (dagger)')];
       case 'MultiMonsters': return [T('chest', a, 'A')];
-      case 'GuidedBlade': return [T('crit', multi, MULTI_TEXT)];
-      case 'CriticalHit': return [T('dagger', a, 'A (Blade Stream)'), T('dagger', b, 'B (target hits)')];
-      case 'LoadedDice': case 'QuickFortune': return [T('gold', b, 'B (during Hayst)')];
-      case 'PhantomBlades': return [T('dagger', a, 'A'), T('crit', cap('CritBoost'), 'Deadly Strike spell +B levels'),
+      case 'GuidedBlade': return [T('ds', multi(STACK_AMOUNT), STACKS), M(STACK_MANA_TEXT)];
+      case 'CriticalHit': return [T('dagger', (l) => a(l) + b(l), 'A × B (Blade Stream, target hits)'), M('+C s Blade Stream')];
+      case 'LoadedDice': return [T('gold', b, 'B')];
+      case 'QuickFortune': return [T('gold', b, 'B (during Hayst)')];
+      case 'PhantomBlades': return [T('dagger', a, 'A'), T('ds', cap('CritBoost'), 'Deadly Strike spell +B levels'),
         T('dagger', cap('StreamOfBlades'), 'Blade Stream spell +B levels')];
-      case 'StreamOfBladesMultiCastSkill': return [T('dagger', multi, MULTI_TEXT)];
+      case 'StreamOfBladesMultiCastSkill': return [T('dagger', multi(STACK_AMOUNT), STACKS), P('stacks + dagger stage skip'), M(STACK_MANA_TEXT)];
       // Alchemist
-      case 'Transmutation': return [T('gold', (l) => Math.log10(1 + (B[l] || 0) * Math.max(0, (A[l] || 1) - 1)), '1 + chance B × (A − 1)')];
-      case 'GoldGun': case 'MagnumOpus': case 'AuricShot': return [T('gun', a, 'A')];
-      case 'ChestGold': case 'LovePotion': return [T('chest', a, 'A')];
-      case 'MidasSkillBoost': case 'RoyalContract': return [T('gold', a, 'A')];
-      case 'HandOfMidasMultiCastSkillBoost': return [T('gold', multi, MULTI_TEXT)];
-      case 'KratosSummon': return [T('all', (l) => (B[l] || 0) * a(l), 'A ^ B stacks')];
-      case 'PhilosophersFlux': return [T('all', c, 'C (titan damage; Snap boss damage left out)')];
-      case 'AlchemistMastery': return [T('gun', a, 'A'), T('gold', a, 'A'), T('gold', cap('HandOfMidas'), 'Hand of Midas spell +B levels'),
-        T('gun', cap('GoldenMissile'), 'Golden Missile spell +B levels')];
-      default: return [];   // stage skip, mana, cooldown and spawn skills add no damage or gold here
+      case 'Transmutation': return [T('gold', (l) => Math.log10(1 + (l > 0 ? B[l] * (A[l] - 1) : 0)), '1 + chance B × (A − 1)')];
+      case 'GoldGun': return [T('gun', a, 'A'), P('B titan skip (Gold Gun)')];
+      case 'AuricShot': return [T('gun', a, 'A')];
+      case 'ChestGold': return [T('chestAmt', a, 'A')];
+      case 'MidasSkillBoost': return [T('midas', a, 'A'), M('+B s Hand of Midas')];
+      case 'MagnumOpus': return [T('gun', a, 'A'), P('B stage skip (Gold Gun, through Magnum Opus)')];
+      case 'HandOfMidasMultiCastSkillBoost': return [T('midas', multi(MIDAS_STACK_AMOUNT), STACKS),
+        stackTerm('gspec', MIDAS_STACK_SPECIALTY, 'gold specialty from stacks'), M(STACK_MANA_TEXT)];
+      case 'KratosSummon': return [T('all', (l) => (l > 0 ? B[l] * a(l) : 0), 'A ^ B stacks')];
+      case 'ExplosivesExpert': return [P('B stage skip from Golden Missile, cooldown −A s (Gold Gun)')];
+      case 'PhilosophersFlux': return [T('all', a, 'A (boss damage during Snap)')];
+      case 'AlchemistMastery': return [T('gun', a, 'A'), T('gold', a, 'A'), T('midas', cap('HandOfMidas'), 'Hand of Midas spell +B levels')];
+      default: return [];   // spawn chances, cooldowns, pool size and the like are not scored
     }
   }
-  // How many times a group multiplies the chosen damage type, plus its gold effect scaled by the gold weight.
-  function groupWeight(g, cfg) {
-    const G = GROUPS[g];
-    return (G.d ? G.d[cfg.di] : 0) + (G.g ? G.g[cfg.gi] * cfg.gw : 0);
-  }
-  // Score (log10 of the damage multiplier) of every level of a skill, with level 0 = 0. Class sets not included.
-  function baseCurve(sk, cfg) {
-    const terms = skillTerms(sk, cfg).map((t) => [groupWeight(t.g, cfg), t.f]).filter(([w]) => w !== 0);
-    const out = new Float64Array(sk.maxL + 1);
-    for (let l = 1; l <= sk.maxL; l++) {
-      let v = 0;
-      for (const [w, f] of terms) v += w * f(l);
-      out[l] = Number.isFinite(v) ? v : 0;
+
+  // Every level of a skill, with level 0 = 0:
+  //   dmg, gold  log10 of the damage and gold multipliers (class set bonus included in dmg)
+  //   push       log10 of push speed, the other skills at cfg.ref
+  //   aux        log10 of mana made over mana used, the other skills at cfg.ref (null when mana is not scored)
+  //   val        dmg + gold weight × gold + push weight × push: what the solver adds up
+  //   counts     { d, g, p, m }: whether the skill changes damage, gold, push speed or mana at all
+  function skillCurves(sk, cfg) {
+    const N = sk.maxL + 1, terms = skillTerms(sk, cfg);
+    const dmg = new Float64Array(N), gold = new Float64Array(N), push = new Float64Array(N), val = new Float64Array(N);
+    const at = (l) => (id) => (id === sk.id ? l : (cfg.ref[id] || 0));
+    const hasPush = terms.some((t) => t.g === 'push'), hasMana = !!cfg.manaPct && terms.some((t) => t.g === 'mana');
+    const p0 = hasPush ? pushLog(at(0), cfg) : 0, m0 = hasMana ? manaLog(at(0), cfg) : 0;
+    let aux = hasMana ? new Float64Array(N) : null;
+    const counts = { d: false, g: false, p: false, m: false };
+    for (let l = 1; l < N; l++) {
+      let d = 0, g = 0;
+      for (const t of terms) {
+        if (!t.f) continue;
+        const G = GROUPS[t.g], v = t.f(l);
+        if (!Number.isFinite(v)) continue;
+        if (G.d) d += G.d[cfg.di] * v;
+        if (G.g) g += G.g[cfg.gi] * v;
+      }
+      if (Math.abs(d) > 1e-12) counts.d = true;
+      if (Math.abs(g) > 1e-12) counts.g = true;
+      dmg[l] = d + (cfg.mythic[sk.branch] ? sk.cum[l] * LOG_SET : 0);
+      gold[l] = g;
+      if (hasPush) { push[l] = pushLog(at(l), cfg) - p0; if (push[l] > 1e-12) counts.p = true; }
+      if (aux) { aux[l] = manaLog(at(l), cfg) - m0; if (Math.abs(aux[l]) > 1e-12) counts.m = true; }
+      val[l] = dmg[l] + cfg.gw * gold[l] + cfg.pw * push[l];
     }
-    return out;
+    if (!counts.m) aux = null;
+    return { dmg, gold, push, aux, val, counts };
+  }
+  // Whether a skill counts for anything with these weights.
+  const countsHere = (c, cfg) => c.d || (c.g && cfg.gw > 0) || (c.p && cfg.pw > 0) || c.m;
+
+  // The real totals of a tree (no reference tree): damage and gold from the curves, push speed and mana worked out
+  // in full. score is what the search maximises, with mana counted only up to the point where spells stay up.
+  function measureTree(levels, cfg, curves) {
+    const L = (id) => levels[id] || 0;
+    let d = 0, g = 0;
+    for (const sk of SKILLS) { const cv = curves[sk.id]; d += cv.dmg[L(sk.id)]; g += cv.gold[L(sk.id)]; }
+    const p = pushLog(L, cfg) - pushLog(() => 0, cfg);
+    const m = cfg.manaPct ? manaLog(L, cfg) : null;
+    return { d, g, p, m, score: d + cfg.gw * g + cfg.pw * p + (m == null ? 0 : cfg.manaW * Math.min(0, m)) };
   }
 
   /* ---------- Formatting ---------- */
@@ -3228,6 +3645,8 @@ function solverWorkerMain() {
     $('sp').value = S.sp === '' || S.sp == null ? '' : S.sp;
     $('stage').value = S.stage === '' || S.stage == null ? '' : S.stage;
     $('gw').value = S.gw;
+    $('pw').value = S.pw;
+    $('mana').value = S.mana === '' || S.mana == null ? '' : S.mana;
     $('keepQol').checked = !!S.keepQol;
     $('sClone').value = S.sClone;
     $('ttk').value = S.ttk;
@@ -3244,6 +3663,13 @@ function solverWorkerMain() {
       const on = b.dataset.v === S.mode;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
     });
+    const preset = Object.keys(PRESETS).find((k) => +S.gw === PRESETS[k][0] && +S.pw === PRESETS[k][1]);
+    $('balSeg').querySelectorAll('button').forEach((b) => {
+      const on = b.dataset.v === preset;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+    });
+    $('balHint').textContent = (preset ? PRESET_HINTS[preset] : `Your own weights: gold ${S.gw === '' ? 0.7 : S.gw}, push speed ${S.pw === '' ? 0.5 : S.pw}.`) +
+      (S.mana === '' || S.mana == null ? ' Mana is ignored: fill in "Mana now" to count it.' : ` Mana counts until your spells stay up (you have ${S.mana}% of what they need now).`);
     const hasTree = !!imported;
     $('modeHint').textContent = S.mode === 'keep'
       ? (hasTree ? 'Keeps every level you have now and spends only your unspent SP.' : 'Needs a pasted export: there is no current tree to keep yet.')
@@ -3256,13 +3682,19 @@ function solverWorkerMain() {
   }
 
   $('modeSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.v; save(); refreshUi(); markStale(); }));
+  $('balSeg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    [S.gw, S.pw] = PRESETS[b.dataset.v];
+    save(); writeInputs(); refreshUi(); markStale();
+  }));
   $('keepQol').addEventListener('change', (e) => { S.keepQol = e.target.checked; save(); markStale(); renderLimits(); });
-  for (const [id, key, isFloat] of [['sp', 'sp'], ['stage', 'stage'], ['gw', 'gw', true], ['sClone', 'sClone'], ['ttk', 'ttk']]) {
+  for (const [id, key, isFloat] of [['sp', 'sp'], ['stage', 'stage'], ['gw', 'gw', true], ['pw', 'pw', true], ['mana', 'mana', true], ['sClone', 'sClone'], ['ttk', 'ttk']]) {
     $(id).addEventListener('input', (e) => {
       const v = e.target.value.trim();
-      S[key] = v === '' ? '' : (isFloat ? parseFloat(v) : parseInt(v, 10));
+      const n = isFloat ? parseFloat(v) : parseInt(v, 10);
+      S[key] = v === '' || !Number.isFinite(n) ? '' : n;
       save(); markStale();
-      if (key === 'gw' || key === 'stage') renderLimits();
+      if (['gw', 'pw', 'mana'].includes(key)) refreshUi();
+      else if (key === 'stage') renderLimits();
     });
   }
 
@@ -3283,28 +3715,47 @@ function solverWorkerMain() {
   $('btnClearPaste').addEventListener('click', () => { $('paste').value = ''; handleImport(true); $('paste').focus(); });
 
   /* ---------- Build the job ---------- */
-  function readConfig() {
+  const numIn = (v, d, lo, hi) => {
+    const x = parseFloat(v);
+    return v === '' || v == null || !Number.isFinite(x) ? d : Math.max(lo, Math.min(hi, x));
+  };
+  // Model settings from the page. ref = the reference tree for push speed and mana (default: your tree now).
+  function readConfig(ref) {
     const di = DMG_TYPES.indexOf(S.dmg), gi = GOLD_TYPES.findIndex((g) => g[0] === S.gold);
-    const gw = Number.isFinite(+S.gw) && S.gw !== '' ? Math.max(0, +S.gw) : 0.7;
-    const sClone = Math.max(1, Math.min(35, parseInt(S.sClone, 10) || 30));
-    const ttk = Math.max(1, Math.min(60, parseInt(S.ttk, 10) || 8));
-    return {
-      di: di < 0 ? 0 : di, gi: gi < 0 ? 0 : gi, dmg: S.dmg, gold: S.gold, gw,
-      mc: (S.sets.FB ? 1 : 0) + (S.sets.FF ? 1 : 0),
-      spellBase: S.sets.tFA ? 34 : 29,
-      specialRate: CLONE_RATE[sClone - 1],                                   // Shadow Clone special attempts per second
-      lsTries: Math.floor(LIGHTNING_CHANCE * CLONE_RATE[sClone - 1] * ttk),  // Lightning Strikes per boss
-      mythic: BRANCHES.map((b) => !!S.sets[b.set]),
-      stage: parseInt(S.stage, 10) || 0,
-    };
+    const cur = imported ? imported.levels : {};
+    const cfg = modelConfig({
+      di: di < 0 ? 0 : di, gi: gi < 0 ? 0 : gi,
+      gw: numIn(S.gw, 0.7, 0, 10), pw: numIn(S.pw, 0.5, 0, 10),
+      sets: S.sets, sClone: Math.round(numIn(S.sClone, 30, 1, 35)), ttk: Math.round(numIn(S.ttk, 8, 1, 60)),
+      manaPct: numIn(S.mana, null, 1, 100000), cur, ref: ref || cur,
+    });
+    cfg.dmg = DMG_TYPES[cfg.di];
+    cfg.stage = parseInt(S.stage, 10) || 0;
+    return cfg;
+  }
+  // What each skill can count for with these settings: measured with every other skill at its max level,
+  // so a mana or push effect that needs another skill (Barbaric Fury needs Mana Siphon) still shows.
+  const MAX_TREE = Object.fromEntries(SKILLS.map((sk) => [sk.id, sk.maxL]));
+  function countsOf(cfg) {
+    const c = Object.assign({}, cfg, { ref: MAX_TREE });
+    return Object.fromEntries(SKILLS.map((sk) => [sk.id, skillCurves(sk, c).counts]));
+  }
+  const countsText = (c, cfg) => [c.d && 'damage', c.g && cfg.gw > 0 && 'gold', c.p && cfg.pw > 0 && 'push speed', c.m && 'mana'].filter(Boolean).join(', ');
+  // Tag for a skill that adds no damage or gold with these settings.
+  function roleTag(c, cfg) {
+    if (c.d || (c.g && cfg.gw > 0)) return '';
+    if (c.p && cfg.pw > 0) return '<span class="tag" title="Only adds push speed here">Push</span>';
+    if (c.m) return '<span class="tag" title="Only adds mana here">Mana</span>';
+    return '<span class="tag muted" title="Counts for nothing with these settings">QoL</span>';
   }
   const limitOf = (id, which) => {
     const v = S.limits[id] && S.limits[id][which];
     return v === '' || v == null || !Number.isFinite(+v) ? null : +v;
   };
   // Everything the solver needs, plus what the page shows. Returns { errors } on bad limits.
-  function prepare() {
-    const cfg = readConfig();
+  // ref = the reference tree for push speed and mana (null: your tree now).
+  function prepare(ref) {
+    const cfg = readConfig(ref);
     const cur = imported ? imported.levels : null;
     const info = {};
     for (const sk of SKILLS) {
@@ -3316,17 +3767,17 @@ function solverWorkerMain() {
       info[sk.id] = { maxL, locked };
     }
     cfg.roco = info.RoyalContract.maxL > 0;   // Terrifying Pact's damage needs Royal Contract
+    const pot = countsOf(cfg);
     const errors = [];
     for (const sk of SKILLS) {
       const it = info[sk.id];
-      const base = baseCurve(sk, cfg);
-      it.noDmg = base.every((v) => Math.abs(v) < 1e-12);
-      it.curve = new Float64Array(base.length);
-      for (let l = 0; l < base.length; l++) it.curve[l] = base[l] + (cfg.mythic[sk.branch] ? sk.cum[l] * LOG_SET : 0);
+      it.cv = skillCurves(sk, cfg);
+      it.counts = pot[sk.id];
+      it.none = !countsHere(it.counts, cfg);
       const now = cur ? (cur[sk.id] || 0) : 0;
       let minL = 0, why = '';
       if (S.mode === 'keep' && cur) { minL = now; why = 'current level'; }
-      else if (S.mode === 'reset' && cur && S.keepQol && it.noDmg && now > 0) { minL = now; why = 'kept (no damage)'; }
+      else if (S.mode === 'reset' && cur && S.keepQol && it.none && now > 0) { minL = now; why = 'kept (counts for nothing here)'; }
       const lmin = limitOf(sk.id, 'min');
       if (lmin != null && lmin > minL) { minL = Math.min(sk.maxL, Math.floor(lmin)); why = 'your minimum'; }
       it.minL = minL; it.why = minL > 0 ? why : '';
@@ -3340,11 +3791,48 @@ function solverWorkerMain() {
       SP: Number.isFinite(SP) ? SP : 0,
       branches: BRANCH_SKILLS.map((list) => list.map((sk) => {
         const it = info[sk.id];
-        return { root: sk.tier === 1, col: sk.col, spReq: sk.spReq, minL: it.minL, maxL: it.maxL, cum: Int32Array.from(sk.cum), val: it.curve };
+        return { root: sk.tier === 1, col: sk.col, spReq: sk.spReq, minL: it.minL, maxL: it.maxL, cum: Int32Array.from(sk.cum), val: it.cv.val, aux: it.cv.aux };
       })),
     };
+    // Mana: the solver adds manaW × min(c, sum of the skills' mana shares). The shares are measured at the
+    // reference tree, so c is set to make that sum equal the full mana model there.
+    if (cfg.manaPct) {
+      const L = (id) => cfg.ref[id] || 0;
+      let sum = 0;
+      for (const sk of SKILLS) if (info[sk.id].cv.aux) sum += info[sk.id].cv.aux[L(sk.id)];
+      job.cap = { w: cfg.manaW, c: sum - manaLog(L, cfg) };
+    }
     return { cfg, info, cur, job, errors, SP };
   }
+  const curvesOf = (info) => Object.fromEntries(SKILLS.map((sk) => [sk.id, info[sk.id].cv]));
+  function levelsOf(res) {
+    const levels = {};
+    BRANCH_SKILLS.forEach((list, b) => list.forEach((sk, i) => { levels[sk.id] = res.levels[b][i]; }));
+    return levels;
+  }
+  // Skills whose push speed or mana share depends on the other skills' levels.
+  const REF_SKILLS = SKILLS.filter((sk) => skillTerms(sk, modelConfig({})).some((t) => t.g === 'push' || t.g === 'mana'));
+  const MAX_PASSES = 3;
+  // How far the solver's straight-line push speed and mana (measured against ctx.cfg.ref) are from the
+  // real values at this tree, in score units. Small means the reference tree was close enough.
+  function linearError(ctx, levels) {
+    const { cfg, info } = ctx;
+    const L = (id) => levels[id] || 0, R = (id) => cfg.ref[id] || 0;
+    let p = 0, a = 0;
+    for (const sk of SKILLS) {
+      const cv = info[sk.id].cv;
+      p += cv.push[L(sk.id)] - cv.push[R(sk.id)];
+      if (cv.aux) a += cv.aux[L(sk.id)] - cv.aux[R(sk.id)];
+    }
+    let err = cfg.pw * Math.abs(pushLog(R, cfg) + p - pushLog(L, cfg));
+    if (cfg.manaPct) err += cfg.manaW * Math.abs(Math.min(0, manaLog(R, cfg) + a) - Math.min(0, manaLog(L, cfg)));
+    return err;
+  }
+  const LINEAR_TOL = 0.01;
+  // A pass whose mana search could not prove it is within ×1.05 of the best also earns another pass:
+  // a different reference tree often closes the gap.
+  const GAP_TOL = Math.log10(1.05);
+  const gapOf = (res) => (res.bound != null ? res.bound - res.value : 0);
 
   /* ---------- Running the solver ---------- */
   let worker = null, workerBroken = false, jobSeq = 0;
@@ -3397,34 +3885,63 @@ function solverWorkerMain() {
     $('btnStop').hidden = !on;
   }
 
+  // Push speed and mana shares are measured against a reference tree. The first pass uses your tree now;
+  // when that estimate is off by more than LINEAR_TOL at the result (or the mana search left a gap above
+  // GAP_TOL), the search runs again against the result, up to MAX_PASSES times, and the pass whose tree has
+  // the best full score wins.
   function calculate() {
-    const ctx = prepare();
-    if (ctx.errors.length) {
-      setCalcStatus(ctx.errors.map(esc).join('<br>'), 'err');
+    const first = prepare(null);
+    if (first.errors.length) {
+      setCalcStatus(first.errors.map(esc).join('<br>'), 'err');
       return;
     }
-    const minCost = SKILLS.reduce((t, sk) => t + sk.cum[ctx.info[sk.id].minL], 0);
-    if (minCost > ctx.SP) {
-      setCalcStatus(`The levels you keep already cost ${fmt(minCost)} SP, more than your ${fmt(ctx.SP)} SP. ` +
-        (S.mode === 'keep' ? 'Switch "Start from" to Reset tree, or raise your skill points.' : 'Lower some minimums or turn off keeping QoL levels.'), 'err');
+    const minCost = SKILLS.reduce((t, sk) => t + sk.cum[first.info[sk.id].minL], 0);
+    if (minCost > first.SP) {
+      setCalcStatus(`The levels you keep already cost ${fmt(minCost)} SP, more than your ${fmt(first.SP)} SP. ` +
+        (S.mode === 'keep' ? 'Switch "Start from" to Reset tree, or raise your skill points.' : 'Lower some minimums or turn off keeping those levels.'), 'err');
       return;
     }
     setRunning(true);
-    setCalcStatus('Searching every valid tree…', '', true);
-    runSolver(ctx.job, (p) => setCalcStatus(`Searching every valid tree… ${Math.round(p * 100)}%`, '', true), (res) => {
+    const passes = [], t0 = performance.now();
+    const label = (k) => 'Searching every valid tree' + (k ? ` (pass ${k + 1} of up to ${MAX_PASSES})` : '') + '…';
+    function pass(ctx, k) {
+      setCalcStatus(label(k), '', true);
+      runSolver(ctx.job, (pr) => setCalcStatus(`${label(k)} ${Math.round(pr * 100)}%`, '', true), (res) => {
+        if (!res.ok) {
+          if (passes.length) { finish(false); return; }
+          setRunning(false);
+          setCalcStatus('No valid tree fits these limits and skill points. Some minimum needs skills or branch SP that do not fit.', 'err');
+          return;
+        }
+        const levels = levelsOf(res);
+        passes.push({ ctx, res, levels, m: measureTree(levels, ctx.cfg, curvesOf(ctx.info)) });
+        const moved = REF_SKILLS.some((sk) => (ctx.cfg.ref[sk.id] || 0) !== levels[sk.id]) &&
+          (linearError(ctx, levels) > LINEAR_TOL || gapOf(res) > GAP_TOL);
+        const seen = passes.slice(0, -1).some((q) => REF_SKILLS.every((sk) => q.levels[sk.id] === levels[sk.id]));
+        if (moved && !seen && k + 1 < MAX_PASSES) pass(prepare(levels), k + 1);
+        else finish(moved && !seen);
+      });
+    }
+    function finish(unsettled) {
       setRunning(false);
-      if (!res.ok) {
-        setCalcStatus('No valid tree fits these limits and skill points. Some minimum needs skills or branch SP that do not fit.', 'err');
-        return;
+      let best = passes[0];
+      for (const q of passes) {
+        if (q.m.score > best.m.score + 1e-9 || (q.m.score > best.m.score - 1e-9 && q.res.spent < best.res.spent)) best = q;
       }
-      const levels = {};
-      BRANCH_SKILLS.forEach((list, b) => list.forEach((sk, i) => { levels[sk.id] = res.levels[b][i]; }));
-      last = { ctx, res, levels, settings: JSON.stringify(settingsKey()) };
+      last = { ctx: best.ctx, res: best.res, levels: best.levels, m: best.m, passes: passes.length, unsettled, settings: JSON.stringify(settingsKey()) };
       renderResult();
-      const secs = res.ms < 1000 ? Math.max(1, Math.round(res.ms)) + ' ms' : (res.ms / 1000).toFixed(1) + ' s';
-      setCalcStatus(`Done in ${secs}. This is the best tree for your settings.`, 'ok');
+      const ms = performance.now() - t0;
+      const secs = ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(1) + ' s';
+      const np = passes.length > 1 ? ` (${passes.length} passes)` : '';
+      const gap = gapOf(best.res);
+      setCalcStatus(unsettled
+        ? `Done in ${secs}${np}. Push speed and mana kept moving between passes, so this is the best of the trees found.`
+        : gap > 1e-6 * (1 + Math.abs(best.res.value))
+          ? `Done in ${secs}${np}. No valid tree scores more than ×${sciFromLog(gap)} higher than this one.`
+          : `Done in ${secs}${np}. This is the best tree for your settings.`, unsettled ? 'warn' : 'ok');
       $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    }
+    pass(first, 0);
   }
   $('btnCalc').addEventListener('click', calculate);
   $('btnStop').addEventListener('click', () => { stopSolver(); setRunning(false); setCalcStatus('Stopped.', 'warn'); });
@@ -3438,46 +3955,70 @@ function solverWorkerMain() {
     $('staleNote').hidden = JSON.stringify(settingsKey()) === last.settings;
   }
 
+  const pctText = (x) => (x >= 999.5 ? 'over 999%' : Math.round(x) + '%');
   function renderResult() {
-    const { ctx, res, levels } = last;
+    const { ctx, res, levels, m } = last;
     const { info, cur, cfg } = ctx;
     $('result').hidden = false;
     $('staleNote').hidden = true;
 
-    const vNew = SKILLS.reduce((t, sk) => t + info[sk.id].curve[levels[sk.id]], 0);
+    // The mana search proves how far from the best it can be; without mana the search is exact.
+    const gap = gapOf(res);
+    const exact = gap < 1e-6 * (1 + Math.abs(res.value)) && !last.unsettled;
+    const badge = $('resBadge');
+    badge.className = 'badge ' + (exact ? 'ok' : 'warn');
+    badge.textContent = exact ? 'Optimal' : 'Near optimal';
+    badge.title = exact ? 'No valid tree scores higher with these settings.'
+      : last.unsettled ? 'Push speed and mana did not settle between passes: this is the best tree of all passes.'
+        : `No valid tree scores more than ×${sciFromLog(gap)} higher with these settings.`;
+
+    const curves = curvesOf(info);
+    const mc = cur ? measureTree(cur, cfg, curves) : null;
+    const cls = (x) => (x > 1e-9 ? 'good' : x < -1e-9 ? 'bad' : '');
     const tiles = [];
-    if (cur) {
-      const vCur = SKILLS.reduce((t, sk) => t + info[sk.id].curve[cur[sk.id] || 0], 0);
-      const diff = vNew - vCur;
-      const pct = diff < 2 ? ` (${diff >= 0 ? '+' : ''}${((10 ** diff - 1) * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%)` : '';
-      tiles.push(['Damage vs your current tree', '×' + sciFromLog(diff), `for ${cfg.dmg} damage${pct}`, diff > 1e-9 ? 'good' : (diff < -1e-9 ? 'bad' : '')]);
+    if (mc) {
+      const dd = m.d - mc.d;
+      const pct = Math.abs(dd) < 2 ? ` (${dd >= 0 ? '+' : ''}${((10 ** dd - 1) * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%)` : '';
+      tiles.push(['Damage vs your tree now', '×' + sciFromLog(dd), `${cfg.dmg} damage${pct}`, cls(dd)]);
+      if (cfg.gw > 0) tiles.push(['Gold vs now', '×' + sciFromLog(m.g - mc.g), `${GOLD_TYPES[cfg.gi][1]} gold`, cls(m.g - mc.g)]);
+      if (cfg.pw > 0) tiles.push(['Push speed vs now', '×' + sciFromLog(m.p - mc.p), 'stages cleared a minute', cls(m.p - mc.p)]);
+    } else {
+      tiles.push(['Damage from the tree', '×' + sciFromLog(m.d), `${cfg.dmg} damage`, '']);
+      if (cfg.gw > 0) tiles.push(['Gold from the tree', '×' + sciFromLog(m.g), `${GOLD_TYPES[cfg.gi][1]} gold`, '']);
+      if (cfg.pw > 0) tiles.push(['Push speed', '×' + sciFromLog(m.p), 'vs no titan or stage skip', '']);
+    }
+    if (cfg.manaPct) {
+      const nw = 10 ** m.m * 100, now = mc ? 10 ** mc.m * 100 : null;
+      tiles.push(['Mana for your spells', pctText(nw) + ' of need', (now != null ? `now ${pctText(now)} · ` : '') +
+        (nw >= 99.5 ? 'spells stay up' : `spells up ${pctText(nw)} of the time`), now != null ? cls(Math.min(0, m.m) - Math.min(0, mc.m)) : '']);
     }
     tiles.push(['Skill points used', `${fmt(res.spent)} / ${fmt(ctx.SP)}`, ctx.SP - res.spent > 0 ? `${fmt(ctx.SP - res.spent)} SP left over` : 'All SP used', '']);
-    tiles.push(['Damage multiplier from the tree', '×' + sciFromLog(vNew), `${cfg.dmg} · ${GOLD_TYPES[cfg.gi][1]} gold`, '']);
     const changed = cur ? SKILLS.filter((sk) => (cur[sk.id] || 0) !== levels[sk.id]).length : SKILLS.filter((sk) => levels[sk.id] > 0).length;
     tiles.push([cur ? 'Skills to change' : 'Skills used', fmt(changed), cur ? 'compared with your tree now' : 'with level 1 or more', '']);
-    $('resTiles').innerHTML = tiles.map(([k, v, small, cls]) =>
-      `<div class="tile ${cls}"><span>${esc(k)}</span><b>${esc(v)}</b><small>${esc(small)}</small></div>`).join('');
+    $('resTiles').innerHTML = tiles.map(([k, v, small, c]) =>
+      `<div class="tile ${c}"><span>${esc(k)}</span><b>${esc(v)}</b><small>${esc(small)}</small></div>`).join('');
 
     const left = ctx.SP - res.spent;
     $('legend').innerHTML = (cur ? '<span><span class="up">+n</span> / <span class="down">−n</span> = change from your tree now</span>' : '') +
-      '<span><span class="tag muted">QoL</span> = adds no damage to this build</span>' +
-      (left > 0 ? `<span>${fmt(left)} SP left over: nothing else adds damage, so spend them on QoL skills you like.</span>` : '');
+      '<span><span class="tag">Push</span> <span class="tag">Mana</span> = adds only push speed or mana here</span>' +
+      '<span><span class="tag muted">QoL</span> = counts for nothing with these settings</span>' +
+      (left > 0 ? `<span>${fmt(left)} SP left over: nothing else adds to the score, so spend them on QoL skills you like.</span>` : '');
 
-    renderBranches(levels, cur, info);
-    renderChanges(levels, cur, info);
+    renderBranches(levels, cur, info, cfg);
+    renderChanges(levels, cur, info, cfg);
   }
 
-  function skillTitle(sk, lv, it, now) {
+  function skillTitle(sk, lv, it, now, cfg) {
     const lines = [`${sk.name}: ${sk.note}`, `Level ${lv} of ${sk.maxL} · ${fmt(sk.cum[lv])} SP`];
     if (now != null && now !== lv) lines.push(`Now level ${now} (${fmt(sk.cum[now])} SP)`);
     if (sk.tier > 1) lines.push(`Tier ${sk.tier}: needs ${sk.spReq} SP in lower tiers and ${BY_ID[sk.parent].name} at level 1+`);
     if (sk.stage) lines.push(`Unlocks at stage ${fmt(sk.stage)}`);
-    lines.push(it.noDmg ? 'Adds no damage to this build' : 'Adds damage to this build');
+    const what = countsText(it.counts, cfg);
+    lines.push(what ? 'Counts for ' + what : 'Counts for nothing with these settings');
     if (it.why) lines.push('Minimum: ' + it.why);
     return lines.join('\n');
   }
-  function renderBranches(levels, cur, info) {
+  function renderBranches(levels, cur, info, cfg) {
     const host = $('branches');
     host.textContent = '';
     BRANCHES.forEach((br, b) => {
@@ -3501,11 +4042,11 @@ function solverWorkerMain() {
           const lv = levels[sk.id], it = info[sk.id], now = cur ? (cur[sk.id] || 0) : null;
           const d = document.createElement('div');
           d.className = 'sk ' + (lv > 0 ? 'on' : 'off');
-          d.title = skillTitle(sk, lv, it, now);
+          d.title = skillTitle(sk, lv, it, now, cfg);
           let delta = '';
           if (now != null && now !== lv) delta = `<span class="d ${lv > now ? 'up' : 'down'}">${lv > now ? '+' : '−'}${Math.abs(lv - now)}</span>`;
           d.innerHTML = `<div class="sk-name">${esc(sk.name)}</div>` +
-            `<div class="sk-lv"><span><b>${lv}</b>/${sk.maxL}</span>${delta}${!delta && it.noDmg && lv > 0 ? '<span class="tag muted">QoL</span>' : ''}</div>`;
+            `<div class="sk-lv"><span><b>${lv}</b>/${sk.maxL}</span>${delta}${!delta && lv > 0 ? roleTag(it.counts, cfg) : ''}</div>`;
           row.appendChild(d);
         }
         if (tier === 1) row.appendChild(gap());
@@ -3516,7 +4057,7 @@ function solverWorkerMain() {
     function gap() { const g = document.createElement('div'); g.className = 'sk gap'; g.setAttribute('aria-hidden', 'true'); return g; }
   }
 
-  function renderChanges(levels, cur, info) {
+  function renderChanges(levels, cur, info, cfg) {
     const host = $('changes');
     const rows = [];
     let total = 0;
@@ -3527,7 +4068,8 @@ function solverWorkerMain() {
       for (const sk of items) {
         const now = cur ? (cur[sk.id] || 0) : 0, lv = levels[sk.id], dsp = sk.cum[lv] - sk.cum[now];
         total += dsp;
-        rows.push(`<tr><td>${esc(sk.name)}${info[sk.id].noDmg ? ' <span class="tag muted">QoL</span>' : ''}</td>` +
+        const tag = roleTag(info[sk.id].counts, cfg);
+        rows.push(`<tr><td>${esc(sk.name)}${tag ? ' ' + tag : ''}</td>` +
           `<td class="r">${now}</td><td class="r"><b>${lv}</b></td>` +
           `<td class="r"><span class="d ${lv > now ? 'up' : 'down'}">${lv > now ? '+' : '−'}${Math.abs(lv - now)}</span></td>` +
           `<td class="r">${dsp > 0 ? '+' : dsp < 0 ? '−' : ''}${fmt(Math.abs(dsp))}</td></tr>`);
@@ -3542,7 +4084,9 @@ function solverWorkerMain() {
     if (!last) return;
     const { levels, ctx, res } = last;
     const cur = ctx.cur;
-    const out = [`TT2 skill tree for ${ctx.cfg.dmg} damage, ${GOLD_TYPES[ctx.cfg.gi][1]} gold (${fmt(res.spent)} / ${fmt(ctx.SP)} SP)`];
+    const c = ctx.cfg;
+    const out = [`TT2 skill tree for ${c.dmg} damage, ${GOLD_TYPES[c.gi][1]} gold (gold weight ${c.gw}, push weight ${c.pw}` +
+      `${c.manaPct ? `, mana now ${c.manaPct}%` : ''}; ${fmt(res.spent)} / ${fmt(ctx.SP)} SP)`];
     BRANCH_SKILLS.forEach((list, b) => {
       const items = list.filter((sk) => levels[sk.id] > 0 || (cur && (cur[sk.id] || 0) > 0));
       if (!items.length) return;
@@ -3577,21 +4121,21 @@ function solverWorkerMain() {
   function renderLimits() {
     const body = $('limitsBody');
     const focus = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    const cfg = readConfig();
-    cfg.roco = true;
+    const cfg = readConfig(null);
+    const pot = countsOf(cfg);
     const cur = imported ? imported.levels : null;
     const rows = [];
     BRANCH_SKILLS.forEach((list, b) => {
       rows.push(`<tr class="group"><td colspan="7"><span class="dot" style="background:${BRANCHES[b].color}"></span>${esc(BRANCHES[b].name)}</td></tr>`);
       for (const sk of list) {
-        const noDmg = baseCurve(sk, cfg).every((v) => Math.abs(v) < 1e-12);
+        const what = countsText(pot[sk.id], cfg);
         const locked = cfg.stage > 0 && cfg.stage < sk.stage;
         const mn = S.limits[sk.id] && S.limits[sk.id].min, mx = S.limits[sk.id] && S.limits[sk.id].max;
         rows.push(`<tr><td class="nm" title="${esc(sk.note)}">${esc(sk.name)}</td><td class="r">${sk.tier}</td><td class="r">${sk.maxL}</td>` +
           `<td class="r">${cur ? cur[sk.id] || 0 : '—'}</td>` +
           `<td class="r"><input type="number" class="small" min="0" max="${sk.maxL}" step="1" data-id="${sk.id}" data-w="min" data-key="${sk.id}:min" value="${mn ?? ''}" aria-label="Minimum level for ${esc(sk.name)}"></td>` +
           `<td class="r"><input type="number" class="small" min="0" max="${sk.maxL}" step="1" data-id="${sk.id}" data-w="max" data-key="${sk.id}:max" value="${mx ?? ''}" placeholder="${sk.maxL}" aria-label="Maximum level for ${esc(sk.name)}"></td>` +
-          `<td>${locked ? `<span class="tag muted">Locked until stage ${fmt(sk.stage)}</span>` : noDmg ? '<span class="tag muted">QoL</span>' : 'Yes'}</td></tr>`);
+          `<td>${locked ? `<span class="tag muted">Locked until stage ${fmt(sk.stage)}</span>` : what ? esc(what[0].toUpperCase() + what.slice(1)) : '<span class="tag muted">QoL</span>'}</td></tr>`);
       }
     });
     body.innerHTML = rows.join('');
@@ -3608,27 +4152,32 @@ function solverWorkerMain() {
   });
   $('btnClearLimits').addEventListener('click', () => { S.limits = {}; save(); renderLimits(); markStale(); });
 
-  /* ---------- Damage model card ---------- */
-  const TYPE_COLS = ['Clan Ship', 'Pet', 'Heavenly Strike', 'Shadow Clone', 'Dagger', 'Gold Gun', 'Fairy gold', 'Heart of Gold', 'Chesterson gold'];
+  /* ---------- Model card ---------- */
+  const TYPE_COLS = ['Clan Ship', 'Pet', 'Heavenly Strike', 'Shadow Clone', 'Dagger', 'Gold Gun', 'Fairy gold', 'Heart of Gold', 'Chesterson gold', 'Push speed', 'Mana'];
+  const castNames = (i) => SPELL_INFO.filter((sp) => (sp.d && sp.d[i] > 0) || sp.key === 'ShadowClone' || (sp.key === 'GoldenMissile' && i === 5)).map((sp) => sp.name).join(', ');
   (function renderModelConsts() {
+    const r2 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
     const pct = (x) => (x * 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';
     const items = [
-      `You tap ${TAPS_PER_SEC} times a second, and a pet attacks every ${PET_TAPS} taps before Pet Evolution (wiki).`,
-      `The Shadow Clone hits ${CLONE_HITS} time a second before Phantom Vengeance. Its special attempts per second come from the Shadow Clone level under Advanced.`,
-      `All hero skills together are worth about ×10<sup>${HERO_SKILLS_DMG}</sup> damage and ×10<sup>${HERO_SKILLS_GOLD}</sup> gold (used for Tactical Insight).`,
-      'Spells boosted by Dimensional Shift: ' + DMG_TYPES.map((t, i) => `${esc(t)}: ${esc(SPELLS_USED[i].join(', '))}`).join('; ') +
-        `; gold: ${esc(SPELLS_USED_GOLD.join(', '))}.`,
-      'Bonuses boosted by Combat Techniques: ' + DMG_TYPES.map((t, i) => `${esc(t)}: ${esc(EQUIP_USED[i].join(', '))}`).join('; ') +
-        `; gold: ${esc(EQUIP_USED_GOLD.join(', '))}.`,
-      `From the game data: Poison Edge stacks ${POISON_STACKS} times; Nightmare Puppeteer has a ${pct(NIGHTMARE_CHANCE)} and Lightning Strike a ${pct(LIGHTNING_CHANCE)} chance per special attempt.`,
+      `You tap ${TAPS_PER_SEC} times a second. A pet attacks every ${PET_TAPS} taps before Pet Evolution (wiki). The Shadow Clone attacks ${CLONE_RATE_BASE} times a second before Phantom Vengeance (community value); its special attempts a second come from the Shadow Clone level under Advanced.`,
+      'All multiplicative hero skills together, as log10 (from the game\'s hero skill table, used for Tactical Insight): ' +
+        DMG_TYPES.map((t, i) => `${esc(t)} ${r2(HERO_SKILLS_D[i])}`).join(', ') + '; gold: ' + GOLD_TYPES.map((g, i) => `${esc(g[1])} ${r2(HERO_SKILLS_G[i])}`).join(', ') + '.',
+      'Spells each build casts (they set Dimensional Shift\'s weight and how much mana you need): ' +
+        DMG_TYPES.map((t, i) => `${esc(t)}: ${esc(castNames(i))}`).join('; ') + '. Hand of Midas too when gold counts.',
+      `Multi-cast (game data): n stacks multiply the spell by 10<sup>n</sup> (Hand of Midas: 100, 10<sup>4</sup>, 10<sup>6</sup>, 10<sup>8</sup>, 10<sup>9</sup>) and by A<sup>n</sup>. Each cast then costs ${STACK_MANA.join(', ')} more mana for stacks 1 to 5 together (Heavenly Strike: ${HS_STACK_MANA.join(', ')}).`,
+      `Push speed (estimates: the game data has no numbers for these): a stage has ${TITANS} titans and a boss that takes as long as ${BOSS_AS_TITANS} titans. Titan skip k kills 1 + k titans a hit; stage skip S moves you 1 + S stages each clear; Cloaking adds its chance × 10 stages. Golden Missile's stage skip counts once per cooldown, at ${STAGE_SECONDS} s a stage.`,
+      `Mana: your other mana (regen) is worked out from "Mana now". On top come Mana Siphon (chance B per tap and special attempt, A mana each) and Manni Mana (${MANNI_PER_SEC} Manni a second, an estimate; A mana each), all × Limit Break's B. A spell's mana is paid each time it runs out. Below 100%, spells are up that share of the time, which costs that share of damage, Midas gold and push speed.`,
+      `From the game data: Poison Edge stacks ${BY_ID.PoisonedBlade.D} times, Astral Awakening bounces ${BY_ID.HelperDmgQTE.D} times, Nightmare Puppeteer has a ${pct(BY_ID.PuppetMaster.D)} and Lightning Strike a ${pct(BY_ID.CritSkillBoost.D)} chance per special attempt.`,
     ];
     $('modelConsts').innerHTML = items.map((t) => `<li>${t}</li>`).join('');
   })();
   function renderModel() {
-    const cfg = readConfig();
-    const sel = (i) => (i === cfg.di || i === 6 + cfg.gi ? ' sel' : '');
+    const cfg = readConfig(null);
+    const pot = countsOf(cfg);
+    const sel = (i) => (i === cfg.di || i === 6 + cfg.gi || (i === 9 && cfg.pw > 0) || (i === 10 && cfg.manaPct) ? ' sel' : '');
+    const num = (x) => (x ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '');
     $('modelHead').innerHTML = '<tr><th>Skill</th><th>Feeds</th><th>Multiplier</th>' +
-      TYPE_COLS.map((h, i) => `<th class="r${sel(i)}">${esc(h)}</th>`).join('') + '</tr>';
+      TYPE_COLS.map((h, i) => `<th class="r${sel(i)}">${esc(h)}${i === 9 ? ' (your build)' : i === 10 && !cfg.manaPct ? ' (off)' : ''}</th>`).join('') + '</tr>';
     const rows = [];
     BRANCH_SKILLS.forEach((list, b) => {
       rows.push(`<tr class="group"><td colspan="${3 + TYPE_COLS.length}"><span class="dot" style="background:${BRANCHES[b].color}"></span>${esc(BRANCHES[b].name)}</td></tr>`);
@@ -3642,10 +4191,14 @@ function solverWorkerMain() {
         }
         terms.forEach((t, k) => {
           const G = GROUPS[t.g];
-          const w = TYPE_COLS.map((_, i) => (i < 6 ? (G.d ? G.d[i] : 0) : (G.g ? G.g[i - 6] : 0)));
+          let w;
+          if (t.g === 'push') w = TYPE_COLS.map((_, i) => (i === 9 && pot[sk.id].p ? '✓' : ''));
+          else if (t.g === 'mana') w = TYPE_COLS.map((_, i) => (i === 10 && cfg.manaPct && pot[sk.id].m ? '✓' : ''));
+          else w = TYPE_COLS.map((_, i) => num(i < 6 ? (G.d ? G.d[i] : 0) : i < 9 ? (G.g ? G.g[i - 6] : 0) : 0));
+          const mult = t.g === 'push' || t.g === 'mana' ? t.text : '×' + t.text;
           rows.push('<tr>' + (k === 0 ? `<td class="nm" rowspan="${terms.length}" title="${esc(names)}">${esc(sk.name)}</td>` : '') +
-            `<td class="fx">${esc(G.name)}</td><td class="fx">×${esc(t.text)}</td>` +
-            w.map((x, i) => `<td class="w${sel(i)}">${x || ''}</td>`).join('') + '</tr>');
+            `<td class="fx">${esc(G.name)}</td><td class="fx">${esc(mult)}</td>` +
+            w.map((x, i) => `<td class="w${sel(i)}">${x}</td>`).join('') + '</tr>');
         });
       }
     });

@@ -18,11 +18,13 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 ### TT2 Skill Tree Optimizer
 For Tap Titans 2. Paste the stats export from the game (or use **Paste from clipboard**), choose the damage type (Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger or Gold Gun) and the gold type (Fairy, Heart of Gold or Chesterson), then press **Calculate**.
 
-- It finds the skill tree with the highest damage score for your skill points. It checks every valid tree, following the tier SP requirements, parent skills and stage requirements.
+- It finds the skill tree with the best balance of **damage**, **gold**, **push speed** (titan skip and stage skip) and **mana** for your skill points. It checks every valid tree, following the tier SP requirements, parent skills and stage requirements.
+- **Balance** sets how much gold and push speed count next to damage: **Damage only**, **Balanced** (gold 0.7, push 0.5) or **Pushing** (gold 0.3, push 1.5), or type your own weights. Fill in **Mana now** (your mana as a % of what your spells need) to make it keep your spells up.
 - It shows what to change from your current tree. It can plan a full respec, or spend only your unspent SP.
 - **Copy JSON** copies the result as `{"Version": "…", "Skills": {"TapDmg": 2, …}}`, listing every skill above level 0.
-- The damage formulas and weights are the tool's own. Game Hive does not publish the real formulas, so they are built from the game's bonus data and the [TT2 wiki](https://tap-titans-2.fandom.com/wiki/Builds)'s descriptions of each damage source. The page's **Damage model** section shows every formula and weight.
-- Skill costs, tiers and bonus values (game version 8.2.0) are the game's skill table, as published in [rawrzcookie's Skill Tree Builder](https://tt2.rawrzcookie.com/spopti).
+- Damage and gold use the community's build weights (the ones [rawrzcookie's Skill Tree Builder](https://tt2.rawrzcookie.com/spopti) uses), checked against the [TT2 wiki](https://tap-titans-2.fandom.com/wiki/Builds)'s build descriptions. Push speed and mana are worked out from the game's titan skip, stage skip, spell mana and multi-cast data, with a few estimates the data does not give. The page's **Model** section shows every formula, weight and estimate.
+- Skill costs, tiers and bonus values (game version 8.2.0) are the game's skill table, as published in rawrzcookie's Skill Tree Builder and checked against the game's data files.
+- Checks: `node tests/tt2-check.js` (no packages needed) checks the skill table, compares the solver with a brute-force search, and checks the model and the solver's proven bound on full-size trees.
 
 ## Run locally
 Open `index.html` in any modern browser.
