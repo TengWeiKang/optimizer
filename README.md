@@ -16,11 +16,13 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 - Items with Boost on count as `value × (1 + Global bonus) × (1 + Boost)`.
 
 ### TT2 Skill Tree Optimizer (`tt2-skill-tree.html`)
-For Tap Titans 2. Paste the stats export from the game (or use **Paste from clipboard**), choose the damage type (Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger or Gold Gun) and the gold type (Fairy, Hand of Midas or Chesterson), then press **Calculate**.
+For Tap Titans 2. Paste the stats export from the game (or use **Paste from clipboard**), choose the damage type (Clan Ship, Pet, Heavenly Strike, Shadow Clone, Dagger or Gold Gun) and the gold type (Fairy, Heart of Gold or Chesterson), then press **Calculate**.
 
 - It finds the skill tree with the highest damage score for your skill points. It checks every valid tree, following the tier SP requirements, parent skills and stage requirements.
 - It shows what to change from your current tree. It can plan a full respec, or spend only your unspent SP.
-- Skill costs, bonuses (game version 8.2.0) and damage weights follow [rawrzcookie's Skill Tree Builder](https://tt2.rawrzcookie.com/spopti).
+- **Copy JSON** copies the result as `{"Version": "…", "Skills": {"TapDmg": 2, …}}`, listing every skill above level 0.
+- The damage formulas and weights are the tool's own. Game Hive does not publish the real formulas, so they are built from the game's bonus data and the [TT2 wiki](https://tap-titans-2.fandom.com/wiki/Builds)'s descriptions of each damage source. The page's **Damage model** section shows every formula and weight.
+- Skill costs, tiers and bonus values (game version 8.2.0) are the game's skill table, as published in [rawrzcookie's Skill Tree Builder](https://tt2.rawrzcookie.com/spopti).
 
 ## Run locally
 Open `index.html` in any modern browser.
