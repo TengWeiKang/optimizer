@@ -27,3 +27,14 @@ The site is served straight from the `main` branch:
 4. After a minute or two the site is live at the URL above. Every later push to `main` updates it automatically.
 
 `.nojekyll` tells GitHub Pages to serve the files as they are, without running Jekyll.
+
+## Search engines
+The site asks every search engine not to list it. `index.html` contains:
+
+```html
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+```
+
+- There is deliberately **no `robots.txt` that blocks crawlers**. A crawler that is blocked never reads the page, so it never sees `noindex`, and the URL can still be listed if another site links to it. Also, a `robots.txt` in this repository would be served at `/optimizer/robots.txt`, and search engines only read the one at the domain root.
+- GitHub Pages cannot send an `X-Robots-Tag` header, so the meta tag is the only control available.
+- `noindex` hides the site from search results. It does not make the site private: anyone with the link can still open it.
