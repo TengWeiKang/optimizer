@@ -2,8 +2,6 @@
 
 A set of optimisation tools that run entirely in the browser: no build step, no server and no external libraries. The first page lets you choose a category, and each category has its own page.
 
-**Live site:** https://tengweikang.github.io/optimizer/
-
 ## Mini Game
 
 ### Tile Clear Solver
@@ -49,7 +47,7 @@ The site is served straight from the `main` branch:
 1. Push this repository to GitHub. The repository must be public on a free GitHub plan.
 2. On GitHub, open **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose **main** and **/ (root)**, then click **Save**.
-4. After a minute or two the site is live at the URL above. Every later push to `main` updates it automatically.
+4. After a minute or two the site is live, and the same page shows its address. Every later push to `main` updates it automatically.
 
 `.nojekyll` tells GitHub Pages to serve the files as they are, without running Jekyll.
 
