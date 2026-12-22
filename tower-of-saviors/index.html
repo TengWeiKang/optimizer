@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="description" content="Tower of Saviors tools: a target value optimizer that finds the item combination with the least waste.">
+<link rel="icon" href="images/icon.svg">
+<title>Tower of Saviors</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/target.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="images/icon.svg" width="22" height="22" alt="">
+    <span>Tower of Saviors</span>
+  </div>
+  <!-- To add a tool to this category: add a .tab button with a data-tool id, a <section class="tool"> with the
+       same data-tool id, and its own files in css/ and js/. -->
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab active" role="tab" aria-selected="true" data-tool="target">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="3.4"/><circle cx="8" cy="8" r=".9" fill="currentColor"/>
+      </svg>
+      Target Optimizer
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="tool" data-tool="target" role="tabpanel">
+    <div class="tool-head">
+      <h1>Target Optimizer</h1>
+      <p class="lede">Enter a target value and how many of each item you have. The optimizer picks the combination that reaches the target while wasting as little value as possible above it, then uses as few items as possible.</p>
+    </div>
+
+    <div class="layout-t">
+      <div class="stack">
+        <div class="card">
+          <div class="settings">
+            <label class="field">Target value
+              <input id="tgTarget" class="target-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 25,000,000 or 25m">
+              <span id="tgTargetEcho" class="echo">You can type 1.5m, 250k or 2b.</span>
+            </label>
+            <div class="field">
+              <span>Optimize for</span>
+              <div class="seg" id="tgPriority" role="group" aria-label="Optimize for">
+                <button type="button" data-v="waste">Least waste</button>
+                <button type="button" data-v="count">Fewest items</button>
+              </div>
+              <span class="echo" id="tgPriorityEcho"></span>
+            </div>
+            <div class="field">
+              <span>Global bonus <span class="sub">· every item</span></span>
+              <div class="seg" id="tgGlobal" role="group" aria-label="Global bonus">
+                <button type="button" data-v="0">0%</button>
+                <button type="button" data-v="13">13%</button>
+                <label class="custom"><input type="text" inputmode="decimal" placeholder="Custom" aria-label="Custom global bonus percent">%</label>
+              </div>
+            </div>
+            <div class="field">
+              <span>Boost <span class="sub">· only items with Boost on</span></span>
+              <div class="seg" id="tgBoost" role="group" aria-label="Boost">
+                <button type="button" data-v="0">0%</button>
+                <button type="button" data-v="50">50%</button>
+                <label class="custom"><input type="text" inputmode="decimal" placeholder="Custom" aria-label="Custom boost percent">%</label>
+              </div>
+            </div>
+          </div>
+          <p class="formula" id="tgFormula"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Items</h2>
+            <div class="row">
+              <button id="tgAdd" class="btn small" type="button">+ Add item</button>
+              <button id="tgReset" class="btn small" type="button">Reset to defaults</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="items">
+              <thead>
+                <tr>
+                  <th>Value ↓</th>
+                  <th>Quantity</th>
+                  <th class="c">Boost</th>
+                  <th>Counts as</th>
+                  <th>Available</th>
+                  <th class="c"><span class="sr-only">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="tgBody"></tbody>
+              <tfoot>
+                <tr><td colspan="4">Total available</td><td><b id="tgTotal">0</b></td><td></td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card sticky" aria-live="polite">
+        <div id="tgResult"></div>
+        <div id="tgBusy" class="calc-flag" hidden><span class="spin" aria-hidden="true"></span><span id="tgBusyText">Calculating…</span></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script src="js/nav.js"></script>
+<script src="js/target-engine.js"></script>
+<script src="js/target.js"></script>
+</body>
+</html>

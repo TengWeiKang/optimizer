@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="description" content="Mini Game tools: a tile-clearing puzzle solver that finds the fewest taps to clear a board.">
+<link rel="icon" href="images/icon.svg">
+<title>Mini Game</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/tile-clear.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="images/icon.svg" width="22" height="22" alt="">
+    <span>Mini Game</span>
+  </div>
+  <!-- To add a tool to this category: add a .tab button with a data-tool id, a <section class="tool"> with the
+       same data-tool id, and its own files in css/ and js/. -->
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab active" role="tab" aria-selected="true" data-tool="tile-clear">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+        <rect x="1" y="1" width="4" height="4" rx="1"/><rect x="6" y="1" width="4" height="4" rx="1" opacity=".45"/><rect x="11" y="1" width="4" height="4" rx="1" opacity=".45"/>
+        <rect x="1" y="6" width="4" height="4" rx="1"/><rect x="6" y="6" width="4" height="4" rx="1"/><rect x="11" y="6" width="4" height="4" rx="1" opacity=".45"/>
+        <rect x="1" y="11" width="4" height="4" rx="1" opacity=".45"/><rect x="6" y="11" width="4" height="4" rx="1"/><rect x="11" y="11" width="4" height="4" rx="1"/>
+      </svg>
+      Tile Clear Solver
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="tool" data-tool="tile-clear" role="tabpanel">
+    <div class="tool-head">
+      <h1>Tile Clear Solver</h1>
+      <p class="lede">Draw a board of numbers or letters, then let the solver find the fewest taps that clear it. Tapping a tile removes it together with every identical tile connected to it, and the tiles above fall down to fill the gap.</p>
+    </div>
+
+    <div class="layout">
+      <!-- Editor -->
+      <div class="card">
+        <div class="controls">
+          <label class="field">X (columns)
+            <input id="inCols" type="number" min="1" max="30" value="6">
+          </label>
+          <label class="field">Y (rows)
+            <input id="inRows" type="number" min="1" max="30" value="6">
+          </label>
+          <button id="btnNew" class="btn primary" type="button">New board</button>
+          <div class="spacer"></div>
+          <label class="field">Random colours
+            <select id="selRandColors">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+          <button id="btnRandom" class="btn" type="button">Random fill</button>
+          <button id="btnClear" class="btn" type="button">Clear all</button>
+        </div>
+
+        <div class="mode-row">
+          <span class="palette-label">Edit mode</span>
+          <div class="seg" id="editMode" role="group" aria-label="Edit mode">
+            <button type="button" data-v="paint" title="Pick a number, then click or drag over cells">Paint</button>
+            <button type="button" data-v="type" title="Select a cell, then type its value">Type</button>
+          </div>
+          <span class="brush" id="brushInfo"></span>
+        </div>
+
+        <div class="palette" id="palette"></div>
+
+        <div class="board-wrap" id="boardWrap">
+          <div id="board" class="board" tabindex="0" aria-label="Puzzle board editor"></div>
+        </div>
+
+        <div class="board-foot">
+          <p class="hint" id="editHint"></p>
+          <div class="stats" id="boardStats"></div>
+        </div>
+        <label class="adv"><input type="checkbox" id="chkAdvance" checked> Jump to the next cell after typing a number</label>
+      </div>
+
+      <!-- Solver -->
+      <div class="card">
+        <h2>Solve</h2>
+        <label class="field full">Minimum group size to tap
+          <select id="selMinGroup">
+            <option value="1" selected>1 — a single tile can be tapped</option>
+            <option value="2">2 — needs at least 2 connected</option>
+            <option value="3">3 — needs at least 3 connected</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="chkShift">
+          <span>Slide columns left when a column empties<small>Leave off if empty columns just stay empty.</small></span>
+        </label>
+        <label class="field full">Search effort
+          <select id="selEffort">
+            <option value="quick">Quick — up to 250k positions</option>
+            <option value="standard" selected>Standard — up to 1M positions</option>
+            <option value="thorough">Thorough — up to 3M positions</option>
+          </select>
+        </label>
+        <div class="row">
+          <button id="btnSolve" class="btn primary block" type="button">Solve</button>
+          <button id="btnStop" class="btn block" type="button" hidden>Stop</button>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <div class="rules">
+          <strong style="color:var(--text)">How it works</strong>
+          <ol>
+            <li>Tiles connect up, down, left and right (not diagonally).</li>
+            <li>Tiles above a removed group fall straight down.</li>
+            <li>Empty cells with tiles above them are treated as gaps, so those tiles drop first.</li>
+            <li>The solver proves the minimum when it can; on very large boards it reports the best sequence found and how close it is.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solution -->
+    <section id="solution" class="card solution" hidden>
+      <div class="sol-head">
+        <div class="sol-title">
+          <h2>Solution</h2>
+          <span id="solBadge" class="badge"></span>
+        </div>
+        <button id="btnCopy" class="btn small" type="button">Copy steps</button>
+      </div>
+      <p id="solText" class="sol-text"></p>
+      <div id="solNotes"></div>
+      <div id="steps" class="steps"></div>
+    </section>
+  </section>
+</main>
+
+<script src="js/nav.js"></script>
+<script src="js/tile-clear-engine.js"></script>
+<script src="js/tile-clear.js"></script>
+</body>
+</html>
