@@ -68,14 +68,18 @@ guardian-tales/         Guardian Tales
 Open `index.html` in any modern browser.
 
 ## Publish with GitHub Pages
-The site is served straight from the `main` branch:
+A GitHub Actions workflow, `.github/workflows/static.yml`, publishes the `main` branch. To set it up:
 
 1. Push this repository to GitHub. The repository must be public on a free GitHub plan.
 2. On GitHub, open **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, choose **main** and **/ (root)**, then click **Save**.
-4. After a minute or two the site is live, and the same page shows its address. Every later push to `main` updates it automatically.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. Open the **Actions** tab, choose **Deploy static content to Pages** and click **Run workflow**. After about a minute the site is live, and **Settings → Pages** shows its address.
 
-`.nojekyll` tells GitHub Pages to serve the files as they are, without running Jekyll.
+Every later push to `main` updates the site automatically.
+
+- When a deployment fails, the same run waits 30 seconds and tries once more, because GitHub sometimes lists the uploaded site a moment late ("Found 0 artifact(s)").
+- If the run still fails, start a new one with **Run workflow**, not **Re-run**. A rerun uploads the site a second time under the same name, and the deploy step stops when it finds two.
+- `.nojekyll` has no effect here, since the workflow never runs Jekyll. It only matters if **Source** is set to **Deploy from a branch**.
 
 ## Search engines
 The site asks every search engine not to list it. Every HTML file, in every folder, must contain this tag in its `<head>`:
