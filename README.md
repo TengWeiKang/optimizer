@@ -59,6 +59,7 @@ guardian-tales/         Guardian Tales
 
 - `base.css` and `nav.js` are the same in every category. Each folder has its own copy, so a change to one has to be copied to the others.
 - `guardian-tales/portraits/` is about 160 MB, most of this repository. The page works without it: every hero then shows the still picture.
+- Marina's portrait is `admiral_default.js`, not `admiral.js`, because ad blockers block that name (`FILE` in `detail.js`). If a portrait stands still only on the live site, look for `ERR_BLOCKED_BY_CLIENT` in the browser console.
 - A category does not lead back to the first page. Its pages have no link to it, and the first page opens a category with `location.replace`, so the browser's Back button skips it too.
 - To add a tool to a category, add a tab button and a `<section class="tool">` with the same `data-tool` id to its `index.html`, plus its own files in `css/` and `js/`.
 - To add a category, create its folder and add a link to the first page.

@@ -154,11 +154,13 @@
     z.setAttribute('aria-label', big ? 'Show the details again' : 'Show only the picture');
     z.title = big ? 'Show details' : 'Picture only';
   }
+  // Ad blockers block every address that ends in /admiral.js, so Marina's file has another name. The name inside it is the usual one.
+  const FILE = { admiral: 'admiral_default' };
   // Each file calls portrait(name, data). A script also loads when the page is opened from a folder; fetch would not.
   function load(name) {
     if (broken || failed.has(name)) return;
     const s = document.createElement('script');
-    s.src = 'portraits/' + name + '.js';
+    s.src = 'portraits/' + (FILE[name] || name) + '.js';
     s.onload = () => s.remove();
     s.onerror = () => { s.remove(); fail(name); };
     document.head.append(s);
