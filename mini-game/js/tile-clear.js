@@ -12,7 +12,8 @@
   const SYM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // cell value v (0..35) shows as SYM[v]
   const $ = (id) => document.getElementById(id);
 
-  // Colours for letter tiles (classes .t10 – .t35), spread around the colour wheel.
+  // Colours for letter tiles (classes .t10 – .t35), spread around the colour wheel. Each one is made lighter
+  // or darker until its letter reads clearly on it (contrast of at least 4.6 : 1).
   (function injectLetterColours() {
     const hslToRgb = (h, s, l) => {
       const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
@@ -21,13 +22,15 @@
     };
     const lum = ([r, g, b]) => [r, g, b].map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
       .reduce((acc, c, i) => acc + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const INK = lum([0x1b / 255, 0x1f / 255, 0x24 / 255]);
+    const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     let css = '';
     for (let i = 0; i < 26; i++) {
-      const h = (i * 137.508 + 15) % 360;
-      const s = 0.62, l = i % 3 === 0 ? 0.40 : i % 3 === 1 ? 0.52 : 0.63;
-      const rgb = hslToRgb(h, s, l);
-      const text = lum(rgb) > 0.36 ? '#1b1f24' : '#ffffff';
-      css += `.t${10 + i}{background:hsl(${h.toFixed(1)},${s * 100}%,${l * 100}%);color:${text}}`;
+      const h = (i * 137.508 + 15) % 360, s = 0.62;
+      let l = i % 3 === 0 ? 0.40 : i % 3 === 1 ? 0.52 : 0.63;
+      const dark = lum(hslToRgb(h, s, l)) > 0.2;   // dark letter on a light tile, or white on a dark one
+      while (contrast(lum(hslToRgb(h, s, l)), dark ? INK : 1) < 4.6) l += dark ? 0.01 : -0.01;
+      css += `.t${10 + i}{background:hsl(${h.toFixed(1)},${s * 100}%,${(l * 100).toFixed(0)}%);color:${dark ? '#1b1f24' : '#ffffff'}}`;
     }
     const st = document.createElement('style');
     st.textContent = css;
@@ -41,15 +44,22 @@
     advance: $('chkAdvance'), minGroup: $('selMinGroup'), shift: $('chkShift'), effort: $('selEffort'),
     btnSolve: $('btnSolve'), btnStop: $('btnStop'), status: $('status'),
     sol: $('solution'), solBadge: $('solBadge'), solText: $('solText'), solNotes: $('solNotes'),
-    steps: $('steps'), btnCopy: $('btnCopy'),
-    mode: $('editMode'), brushInfo: $('brushInfo'), hint: $('editHint')
+    steps: $('steps'), btnCopy: $('btnCopy'), solTools: $('solTools'), view: $('solView'),
+    player: $('player'), playN: $('playN'), playDo: $('playDo'), playLeft: $('playLeft'),
+    playBoard: $('playBoard'), playBar: $('playBar'), playPrev: $('playPrev'), playNext: $('playNext'),
+    mode: $('editMode'), brushInfo: $('brushInfo'), hint: $('editHint'), wideHint: $('wideHint'),
+    btnUndo: $('btnUndo'), live: $('live')
   };
   el.advLabel = el.advance.closest('label');
 
   // Editor state: grid[row][col], row 0 = top, value -1 = empty.
   // mode: 'paint' (pick a brush, click/drag cells) or 'type' (select a cell, type its value).
   // brush: value painted in paint mode (0..35, or -1 = erase).
-  const S = { W: 6, H: 6, grid: [], sel: 0, result: null, mode: 'paint', brush: 1 };
+  // view: 'step' (one step at a time) or 'all' (a card for every step). letters: letter palette unfolded.
+  const S = {
+    W: 6, H: 6, grid: [], sel: 0, result: null, mode: 'paint', brush: 1, letters: false,
+    view: window.matchMedia('(max-width: 600px)').matches ? 'step' : 'all', step: 0
+  };
   let cellEls = [];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -57,6 +67,7 @@
   const fmtTime = (ms) => ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s';
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const makeGrid = (W, H) => Array.from({ length: H }, () => Array(W).fill(-1));
+  const smooth = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
   /* ---------- persistence ---------- */
   function save() {
@@ -65,7 +76,7 @@
         W: S.W, H: S.H, grid: S.grid,
         minGroup: el.minGroup.value, shift: el.shift.checked,
         effort: el.effort.value, advance: el.advance.checked, rand: el.randColors.value,
-        mode: S.mode, brush: S.brush
+        mode: S.mode, brush: S.brush, letters: S.letters, view: S.view
       }));
     } catch (e) { /* storage unavailable */ }
   }
@@ -75,6 +86,8 @@
       if (!d) return false;
       if (d.mode === 'paint' || d.mode === 'type') S.mode = d.mode;
       if (Number.isInteger(d.brush) && d.brush >= -1 && d.brush < SYM.length) S.brush = d.brush;
+      if (d.view === 'step' || d.view === 'all') S.view = d.view;
+      S.letters = !!d.letters || S.brush > 9;
       const W = d.W | 0, H = d.H | 0;
       if (W < 1 || H < 1 || W > MAX_DIM || H > MAX_DIM) return false;
       if (!Array.isArray(d.grid) || d.grid.length !== H) return false;
@@ -97,6 +110,7 @@
     const byW = Math.floor(avail / S.W);
     const byH = Math.floor((Math.max(window.innerHeight, 500) * 0.62) / S.H);
     el.board.style.setProperty('--cell', clamp(Math.min(byW, byH, 56), 22, 56) + 'px');
+    el.wideHint.hidden = S.mode !== 'paint' || el.boardWrap.scrollWidth <= el.boardWrap.clientWidth;
   }
 
   function buildBoard() {
@@ -104,21 +118,28 @@
     el.board.style.gridTemplateColumns = `auto repeat(${W}, var(--cell))`;
     const frag = document.createDocumentFragment();
     const mk = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
-    frag.append(mk('lbl'));
-    for (let c = 0; c < W; c++) frag.append(mk('lbl', c + 1));
+    const lbl = (txt) => { const d = mk('lbl', txt); d.setAttribute('aria-hidden', 'true'); return d; };
+    frag.append(lbl());
+    for (let c = 0; c < W; c++) frag.append(lbl(c + 1));
     cellEls = [];
     for (let r = 0; r < H; r++) {
-      frag.append(mk('lbl', r + 1));
+      const row = mk('board-row');
+      row.setAttribute('role', 'row');
+      row.append(lbl(r + 1));
       for (let c = 0; c < W; c++) {
         const d = mk('cell');
         d.dataset.i = r * W + c;
+        d.id = 'cell-' + d.dataset.i;
+        d.setAttribute('role', 'gridcell');
         cellEls.push(d);
-        frag.append(d);
+        row.append(d);
       }
+      frag.append(row);
     }
     el.board.replaceChildren(frag);
     S.sel = clamp(S.sel, 0, W * H - 1);
     cellEls.forEach((_, i) => paintCell(i));
+    el.board.setAttribute('aria-activedescendant', 'cell-' + S.sel);
     el.cols.value = W; el.rows.value = H;
     fitBoard();
     updateStats();
@@ -139,6 +160,7 @@
     S.sel = clamp(i, 0, S.W * S.H - 1);
     if (prev !== S.sel) paintCell(prev);
     paintCell(S.sel);
+    el.board.setAttribute('aria-activedescendant', 'cell-' + S.sel);
     const d = cellEls[S.sel];
     if (scroll !== false && d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -151,10 +173,39 @@
     edited();
   }
 
+  /* ---------- undo ---------- */
+  const past = [];   // boards before each change, oldest first
+  const snapshot = () => ({ W: S.W, H: S.H, grid: S.grid.map(r => r.slice()) });
+  const sameBoard = (a, b) => a.W === b.W && a.H === b.H && a.grid.every((r, y) => r.every((v, x) => v === b.grid[y][x]));
+  // Call after a change, with the board as it was before it.
+  function remember(before) {
+    if (sameBoard(before, snapshot())) return;
+    past.push(before);
+    if (past.length > 100) past.shift();
+    el.btnUndo.disabled = false;
+  }
+  function undo() {
+    endPaint();
+    const b = past.pop();
+    if (!b) return;
+    // A disabled button drops the focus, so hand it to the board first.
+    if (!past.length && document.activeElement === el.btnUndo) el.board.focus({ preventScroll: true });
+    el.btnUndo.disabled = !past.length;
+    const resized = b.W !== S.W || b.H !== S.H;
+    S.W = b.W; S.H = b.H; S.grid = b.grid;
+    if (resized) buildBoard(); else cellEls.forEach((_, i) => paintCell(i));
+    edited();
+    say('Undone.');
+  }
+
   function edited() {
     save();
     updateStats();
-    if (S.result && !S.result.stale && !S.result.running) { S.result.stale = true; renderSummary(); }
+    // The solution is out of date while the board differs from the one it was found for.
+    const R = S.result;
+    if (!R) return;
+    const stale = !sameBoard(R.board, S);
+    if (stale !== R.stale) { R.stale = stale; if (!R.running) renderSummary(); }
   }
 
   function updateStats() {
@@ -175,8 +226,10 @@
   function newBoard() {
     const W = clamp(parseInt(el.cols.value, 10) || 1, 1, MAX_DIM);
     const H = clamp(parseInt(el.rows.value, 10) || 1, 1, MAX_DIM);
+    const before = snapshot();
     stopSolve(true);
     S.W = W; S.H = H; S.grid = makeGrid(W, H); S.sel = 0;
+    remember(before);
     S.result = null;
     el.sol.hidden = true;
     setStatus('', '');
@@ -190,13 +243,17 @@
     const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const digits = pool.slice(0, k).sort((a, b) => a - b);
+    const before = snapshot();
     for (let r = 0; r < S.H; r++) for (let c = 0; c < S.W; c++) S.grid[r][c] = digits[Math.floor(Math.random() * k)];
+    remember(before);
     cellEls.forEach((_, i) => paintCell(i));
     edited();
   }
 
   function clearAll() {
+    const before = snapshot();
     for (let r = 0; r < S.H; r++) S.grid[r].fill(-1);
+    remember(before);
     cellEls.forEach((_, i) => paintCell(i));
     edited();
   }
@@ -207,16 +264,24 @@
 
   /* ---------- edit mode: Paint (default) or Type ---------- */
   const swatchBtns = []; // index = value 0..35; erase button stored separately
-  let eraseBtn = null;
+  let eraseBtn = null, lettersBtn = null, lettersRow = null;
+
+  // One change to one cell, as its own undo step.
+  function setOne(i, v) {
+    const before = snapshot();
+    setVal(i, v);
+    remember(before);
+  }
 
   // A palette pick: in Paint mode it chooses the brush, in Type mode it fills the selected cell.
   function pick(v) {
     if (S.mode === 'paint') setBrush(v);
-    else { setVal(S.sel, v); if (v >= 0) advance(); }
+    else { setOne(S.sel, v); if (v >= 0) advance(); }
   }
 
   function setBrush(v) {
     S.brush = v;
+    if (v > 9) S.letters = true;   // show the picked letter
     renderMode();
     save();
   }
@@ -225,6 +290,7 @@
     S.mode = m;
     el.board.classList.remove('kbd');
     renderMode();
+    fitBoard();
     save();
   }
 
@@ -250,23 +316,26 @@
     el.brushInfo.innerHTML = 'Brush: ' + (S.brush >= 0
       ? `<span class="chip t${S.brush}">${SYM[S.brush]}</span>`
       : '<span class="chip erase">Erase</span>');
+    lettersBtn.setAttribute('aria-expanded', String(S.letters));
+    lettersRow.hidden = !S.letters;
     el.hint.innerHTML = paint
-      ? 'Pick a number or letter, then click or drag over cells to fill them. Right-click or <b>Erase</b> clears. ' +
-        'Typing <kbd>0</kbd>–<kbd>9</kbd> / <kbd>A</kbd>–<kbd>Z</kbd> picks the brush. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.'
-      : 'Click a cell and type <kbd>0</kbd>–<kbd>9</kbd> or <kbd>A</kbd>–<kbd>Z</kbd>. <kbd>Esc</kbd> or <kbd>Backspace</kbd> clears it. ' +
-        'Arrow keys move. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.';
+      ? 'Pick a tile, then tap or drag over cells to fill them.' +
+        '<span class="keys"> Right-click erases. <kbd>0</kbd>–<kbd>9</kbd> and <kbd>A</kbd>–<kbd>Z</kbd> change the tile, ' +
+        '<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.</span>'
+      : 'Pick a cell, then pick a tile to put in it.' +
+        '<span class="keys"> Or type <kbd>0</kbd>–<kbd>9</kbd> and <kbd>A</kbd>–<kbd>Z</kbd>. <kbd>Backspace</kbd> clears the cell, arrow keys move, ' +
+        '<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> solves.</span>';
   }
 
   el.mode.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.v)));
 
-  /* palette: one row of numbers (plus Erase), one row of letters */
+  /* palette: numbers and Erase, then the letters, folded away until asked for */
   (function buildPalette() {
     const row = (label) => {
       const r = document.createElement('div');
       r.className = 'palette-row';
-      const l = document.createElement('span');
-      l.className = 'palette-label'; l.textContent = label;
-      r.append(l);
+      r.setAttribute('role', 'group');
+      r.setAttribute('aria-label', label);
       el.palette.append(r);
       return r;
     };
@@ -281,13 +350,22 @@
     const nums = row('Numbers');
     for (let v = 0; v <= 9; v++) swatchBtns[v] = button(nums, 'swatch t' + v, SYM[v], v);
     eraseBtn = button(nums, 'swatch erase', 'Erase', -1);
-    const letters = row('Letters');
-    for (let v = 10; v < SYM.length; v++) swatchBtns[v] = button(letters, 'swatch t' + v, SYM[v], v);
+    lettersBtn = document.createElement('button');
+    lettersBtn.type = 'button';
+    lettersBtn.className = 'btn small letters-btn';
+    lettersBtn.innerHTML = 'Letters A–Z <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+    lettersBtn.setAttribute('aria-controls', 'lettersRow');
+    lettersBtn.addEventListener('click', () => { S.letters = !S.letters; renderMode(); save(); });
+    nums.append(lettersBtn);
+    lettersRow = row('Letters');
+    lettersRow.id = 'lettersRow';
+    for (let v = 10; v < SYM.length; v++) swatchBtns[v] = button(lettersRow, 'swatch t' + v, SYM[v], v);
   })();
 
   /* board pointer input: select in Type mode, click / drag to paint in Paint mode */
   let paintVal = null;  // value being painted during a drag; null when not painting
   let paintLast = -1;   // last cell painted in this drag
+  let strokeStart = null; // the board before this drag, for undo
   const cellAt = (x, y) => {
     const d = document.elementFromPoint(x, y);
     return d && d.closest ? d.closest('#board .cell') : null;
@@ -314,8 +392,9 @@
     el.board.focus({ preventScroll: true });
     const i = +d.dataset.i;
     if (S.mode === 'type') { select(i); return; }
-    if (e.button !== 0 && e.button !== 2) return;
+    if (!e.isPrimary || (e.button !== 0 && e.button !== 2)) return;
     el.board.classList.remove('kbd');
+    strokeStart = snapshot();
     paintVal = e.button === 2 ? -1 : S.brush; // right-click erases
     paintLast = i;
     select(i, false);
@@ -332,13 +411,20 @@
     paintLast = i;
     select(i, false);
   });
-  const endPaint = (e) => {
+  function endPaint(e) {
     if (paintVal !== null && e && e.type === 'pointerup') {
       const d = cellAt(e.clientX, e.clientY); // include the cell where the drag ends
       if (d && +d.dataset.i !== paintLast) paintLine(paintLast, +d.dataset.i);
     }
-    paintVal = null; paintLast = -1;
-  };
+    if (strokeStart) {
+      if (e && e.type === 'pointercancel') { // the browser took over, for example to zoom
+        S.grid = strokeStart.grid;
+        cellEls.forEach((_, i) => paintCell(i));
+        edited();
+      } else remember(strokeStart);
+    }
+    paintVal = null; paintLast = -1; strokeStart = null;
+  }
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.board.addEventListener(t, endPaint));
   el.board.addEventListener('contextmenu', e => { if (S.mode === 'paint' && e.target.closest('.cell')) e.preventDefault(); });
 
@@ -347,16 +433,32 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); solve(); return; }
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key;
+    const k = e.key, t = e.target;
     const paint = S.mode === 'paint';
-    if (/^[0-9a-z]$/i.test(k)) { e.preventDefault(); pick(SYM.indexOf(k.toUpperCase())); return; }
+    const nothing = t === document.body || t === document.documentElement;
+    // Left and right walk through the solution, unless the board has the focus.
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && !el.player.hidden && !el.sol.hidden && (nothing || el.sol.contains(t))) {
+      e.preventDefault();
+      goStep(S.step + (k === 'ArrowRight' ? 1 : -1));
+      return;
+    }
+    // Typing picks a tile from anywhere near the board. The other keys need the focus on the board, so
+    // that the arrow keys still scroll the page.
+    if (/^[0-9a-z]$/i.test(k) && (nothing || t === el.board || el.palette.contains(t) || el.mode.contains(t))) {
+      e.preventDefault();
+      el.board.focus({ preventScroll: true });
+      pick(SYM.indexOf(k.toUpperCase()));
+      return;
+    }
+    if (t !== el.board) return;
     if (k === 'Escape' || k === 'Backspace' || k === 'Delete') { e.preventDefault(); pick(-1); return; }
     // Paint mode keyboard: arrows move a cursor, Space / Enter paints the cell under it.
-    if (paint && (k === ' ' || k === 'Enter') && e.target === el.board) {
+    if (paint && (k === ' ' || k === 'Enter')) {
       e.preventDefault();
       el.board.classList.add('kbd');
-      setVal(S.sel, S.brush);
+      setOne(S.sel, S.brush);
       return;
     }
     const r = (S.sel / S.W) | 0, c = S.sel % S.W;
@@ -375,8 +477,9 @@
   [el.cols, el.rows].forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') newBoard(); }));
   el.btnRandom.addEventListener('click', randomFill);
   el.btnClear.addEventListener('click', clearAll);
+  el.btnUndo.addEventListener('click', undo);
   [el.minGroup, el.shift, el.effort, el.advance, el.randColors].forEach(x => x.addEventListener('change', save));
-  window.addEventListener('resize', fitBoard);
+  window.addEventListener('resize', () => { fitBoard(); if (!el.player.hidden) renderPlayer(); });
   window.addEventListener('toolchange', e => { if (e.detail === TOOL) fitBoard(); });
 
   /* ---------- solving ---------- */
@@ -387,10 +490,15 @@
     el.status.innerHTML = (kind === 'busy' ? '<span class="spin" aria-hidden="true"></span>' : '') + (html ? '<span>' + html + '</span>' : '');
   }
 
+  // Spoken by screen readers. The visible status changes many times a second, so it is not read out.
+  function say(msg) { el.live.textContent = msg; }
+
   function setBusy(on) {
+    const hadFocus = !on && document.activeElement === el.btnStop;
     busy = on;
     el.btnSolve.hidden = on;
     el.btnStop.hidden = !on;
+    if (hadFocus) el.btnSolve.focus({ preventScroll: true });
   }
 
   function makeWorker() {
@@ -419,7 +527,12 @@
         if (v >= 0) { raw[c * H + (H - 1 - row)] = v + 1; tiles++; }
       }
     }
-    if (!tiles) { setStatus('err', 'The board is empty. Type some numbers first.'); return; }
+    if (!tiles) {
+      const msg = 'The board is empty. Fill in some tiles, or press Random fill.';
+      setStatus('err', msg);
+      say(msg);
+      return;
+    }
     const start = ctx.settle(raw.slice());
     const floating = start.some((v, i) => v !== raw[i]);
     const lb0 = ctx.lowerBound(start);
@@ -433,14 +546,18 @@
     const moreWidths = MORE_WIDTHS[effort].map(sw).filter(w => w > widths[widths.length - 1]);
 
     S.result = {
-      W, H, minGroup, shift, start, tiles, floating,
+      W, H, minGroup, shift, start, tiles, floating, board: snapshot(),
       moves: null, renderedMoves: null,
       lb: lb0 >= ctx.INF ? 0 : lb0,
       running: true, proven: false, unsolvable: false, limitHit: false, stopped: false, stale: false,
-      expanded: 0, ms: 0
+      expanded: 0, ms: 0, steps: null, startedAt: performance.now()
     };
+    // The button that was pressed is about to be swapped for the other one: keep the focus with it.
+    const hadFocus = document.activeElement === el.btnSolve;
     setBusy(true);
+    if (hadFocus) el.btnStop.focus({ preventScroll: true });
     setStatus('busy', 'Starting…');
+    say('Solving.');
     renderResult();
 
     const job = { W, H, board: Array.from(start), minGroup, shift, opts: { limit, widths, moreWidths } };
@@ -490,10 +607,30 @@
       if (m.lb != null && m.lb > R.lb) R.lb = m.lb;
       if (R.moves && R.lb > R.moves.length) R.lb = R.moves.length;
       endWorker();
-      setStatus('', 'Finished in ' + fmtTime(R.ms) + '.');
-      renderResult();
+      finished();
     }
   }
+
+  // Shows the outcome next to the Solve button and brings the solution into view.
+  function finished() {
+    const R = S.result;
+    renderResult();
+    const n = R.moves ? plural(R.moves.length, 'move') : '';
+    const head = R.unsolvable ? 'This board cannot be cleared'
+      : !R.moves ? 'No solution found'
+      : R.proven || R.lb >= R.moves.length ? 'Solved in ' + n + ', the proven minimum'
+      : 'Best found: ' + n + ', not proven minimal';
+    setStatus('', `<b>${head}.</b> ${R.stopped ? 'Stopped after' : 'Finished in'} ${fmtTime(R.ms)}. <button type="button" class="link" data-go="solution">See the ${R.moves ? 'steps' : 'details'}</button>`);
+    say(head + '.');
+    // Only move the page while the click is still fresh: after a long search you may be doing something else.
+    if (performance.now() - R.startedAt < 3000) showSolution(false);
+  }
+
+  function showSolution(always) {
+    const top = el.sol.getBoundingClientRect().top;
+    if (always || top > window.innerHeight * 0.55 || top < 0) el.sol.scrollIntoView({ behavior: smooth(), block: 'start' });
+  }
+  el.status.addEventListener('click', e => { if (e.target.closest('[data-go]')) showSolution(true); });
 
   function endWorker() {
     if (worker) { worker.terminate(); worker = null; }
@@ -505,7 +642,8 @@
     endWorker();
     const R = S.result;
     if (R) { R.running = false; R.stopped = true; }
-    if (!silent) { setStatus('', 'Stopped.'); renderResult(); }
+    if (!silent && R) finished();
+    else setStatus('', '');
   }
 
   el.btnSolve.addEventListener('click', solve);
@@ -515,12 +653,60 @@
   function renderResult() {
     renderSummary();
     const R = S.result;
-    if (!R || !R.moves) { el.steps.replaceChildren(); return; }
+    if (!R || !R.moves) { el.steps.replaceChildren(); el.player.hidden = true; return; }
     if (R.renderedMoves !== R.moves) {
       R.renderedMoves = R.moves;
-      renderSteps();
+      R.steps = replay(R);
+      S.step = 0;
+      renderView();
     }
   }
+
+  function renderView() {
+    const step = S.view === 'step';
+    el.view.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.v === S.view;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    el.player.hidden = !step;
+    el.steps.hidden = step;
+    if (step) { el.steps.replaceChildren(); renderPlayer(); } else renderSteps();
+  }
+  el.view.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.view = b.dataset.v; renderView(); save(); }));
+
+  /* one step at a time: a big board, what to tap, and Back / Next */
+  function goStep(k) {
+    const R = S.result;
+    if (!R || !R.steps) return;
+    S.step = clamp(k, 0, R.steps.length);   // the last position shows the cleared board
+    renderPlayer();
+  }
+
+  function renderPlayer() {
+    const R = S.result;
+    if (!R || !R.steps) return;
+    const n = R.steps.length, done = S.step >= n, st = R.steps[S.step];
+    let left = R.tiles;
+    for (let k = 0; k <= S.step && k < n; k++) left -= R.steps[k].cells.length;
+    el.playN.textContent = done ? 'Done' : `Step ${S.step + 1} of ${n}`;
+    el.playDo.innerHTML = done ? 'Board cleared'
+      : `Tap <span class="chip t${st.digit}">${SYM[st.digit]}</span> at row ${st.row}, column ${st.col}`;
+    el.playLeft.textContent = done ? 'in ' + plural(n, 'move') : `Removes ${plural(st.cells.length, 'tile')}, ${left} left`;
+    el.playBar.style.width = (S.step / n * 100) + '%';
+    el.playPrev.disabled = S.step === 0;
+    el.playNext.textContent = done ? 'Start again' : S.step === n - 1 ? 'Finish' : 'Next';
+    // Fit the player's column and leave room for the text and buttons on a short screen.
+    const wide = el.player.clientWidth;
+    const room = (window.matchMedia('(max-width: 760px)').matches ? wide : wide * 0.6) - 20 - 24 - 3 * R.W;
+    const size = clamp(Math.floor(Math.min(room / R.W, Math.max(260, window.innerHeight * 0.52) / R.H, 52)), 9, 52);
+    el.playBoard.replaceChildren(miniBoard(done ? new Uint8Array(R.W * R.H) : st.board, R.W, R.H, done ? null : new Set(st.cells), done ? -1 : st.tap, size, true));
+  }
+  el.playPrev.addEventListener('click', () => {
+    if (S.step === 1) el.playNext.focus({ preventScroll: true });   // Back is about to be disabled
+    goStep(S.step - 1);
+  });
+  el.playNext.addEventListener('click', () => goStep(S.step >= S.result.steps.length ? 0 : S.step + 1));
 
   function renderSummary() {
     const R = S.result;
@@ -549,27 +735,32 @@
     el.solBadge.className = 'badge ' + cls;
     el.solBadge.textContent = (cls === 'ok' ? '✓ ' : '') + badge;
     el.solText.textContent = text;
-    el.btnCopy.hidden = !R.moves || !R.moves.length;
+    el.solTools.hidden = !R.moves || !R.moves.length;
 
     const notes = [];
     if (R.floating) notes.push('<p class="note">Some tiles were floating above empty cells, so they were dropped down before solving (step 1 shows the settled board).</p>');
-    if (R.stale) notes.push('<p class="note stale">The board was edited after this solution was found. Press Solve again to update it.</p>');
+    if (R.stale) notes.push('<p class="note stale">You changed the board after this solution was found. <button type="button" class="link" data-again>Solve again</button></p>');
     el.solNotes.innerHTML = notes.join('');
   }
+
+  el.solNotes.addEventListener('click', e => { if (e.target.closest('[data-again]')) solve(); });
 
   function miniSize(W, H) {
     return clamp(Math.min(Math.floor(210 / W), Math.floor(230 / H)), 8, 26);
   }
 
-  function miniBoard(b, W, H, hitSet, tap, size) {
+  function miniBoard(b, W, H, hitSet, tap, size, labels) {
     const g = document.createElement('div');
     g.className = 'mini';
     g.style.setProperty('--m', size + 'px');
-    g.style.gridTemplateColumns = `repeat(${W}, var(--m))`;
+    g.style.gridTemplateColumns = `${labels ? 'auto ' : ''}repeat(${W}, var(--m))`;
+    g.setAttribute('aria-hidden', 'true');   // the text beside it says what to tap
     const showNum = size >= 14;
     let html = '';
+    if (labels) { html += '<div class="lbl"></div>'; for (let c = 1; c <= W; c++) html += `<div class="lbl">${c}</div>`; }
     for (let row = 0; row < H; row++) {
       const r = H - 1 - row;
+      if (labels) html += `<div class="lbl">${row + 1}</div>`;
       for (let c = 0; c < W; c++) {
         const i = c * H + r;
         const v = b[i];
@@ -607,7 +798,7 @@
     const size = miniSize(R.W, R.H);
     el.steps.style.setProperty('--card-min', Math.max(190, R.W * (size + 2) + 28) + 'px');
     const frag = document.createDocumentFragment();
-    const steps = replay(R);
+    const steps = R.steps;
     let left = R.tiles;
     steps.forEach((s, k) => {
       left -= s.cells.length;
@@ -621,7 +812,7 @@
     });
     const done = document.createElement('div');
     done.className = 'step done';
-    done.innerHTML = `<strong>✓ Board cleared</strong><span>in ${plural(steps.length, 'move')}</span>`;
+    done.innerHTML = `<strong>Board cleared</strong><span>in ${plural(steps.length, 'move')}</span>`;
     frag.append(done);
     el.steps.replaceChildren(frag);
   }
@@ -631,9 +822,9 @@
     if (!R || !R.moves) return;
     const lines = [`Tile Clear Solver: ${plural(R.moves.length, 'move')}${R.proven || R.lb >= R.moves.length ? ' (optimal)' : ''}`,
       '(rows counted from the top, columns from the left)'];
-    replay(R).forEach((s, k) => lines.push(`${k + 1}. Tap ${SYM[s.digit]} at row ${s.row}, column ${s.col} (removes ${s.cells.length})`));
+    R.steps.forEach((s, k) => lines.push(`${k + 1}. Tap ${SYM[s.digit]} at row ${s.row}, column ${s.col} (removes ${s.cells.length})`));
     const txt = lines.join('\n');
-    const ok = () => { const t = el.btnCopy.textContent; el.btnCopy.textContent = 'Copied'; setTimeout(() => { el.btnCopy.textContent = t; }, 1200); };
+    const ok = () => { el.btnCopy.textContent = 'Copied'; say('Steps copied.'); setTimeout(() => { el.btnCopy.textContent = 'Copy steps'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => fallbackCopy(txt, ok));
     else fallbackCopy(txt, ok);
   });

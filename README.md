@@ -5,7 +5,9 @@ A set of optimisation tools that run entirely in the browser: no build step, no 
 ## Mini Game
 
 ### Tile Clear Solver
-Draw an X × Y board of numbers (0–9) or letters (A–Z). Tapping a tile removes it and every identical tile connected to it (up, down, left, right), and the tiles above fall down. The solver finds the fewest taps that clear the board and shows every step.
+Draw an X × Y board of numbers (0–9) or letters (A–Z). Tapping a tile removes it and every identical tile connected to it (up, down, left, right), and the tiles above fall down. The solver finds the fewest taps that clear the board. Follow the solution one step at a time on a large board, or see all the steps at once.
+
+- **Undo** (or Ctrl+Z) takes back the last change to the board, including New board, Random fill and Clear all.
 
 ## Tower of Saviors
 
@@ -14,6 +16,7 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 
 - Every item counts as `value × (1 + Global bonus)`.
 - Items with Boost on count as `value × (1 + Global bonus) × (1 + Boost)`.
+- Removing an item or resetting the list can be undone for 10 seconds.
 
 ## Folders
 Each category is a folder that holds everything it needs, and uses no file outside it:

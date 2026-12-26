@@ -6,6 +6,8 @@
 <!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="description" content="Optimizer Tools: choose a category.">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='9' height='9' rx='2.5' fill='%23e5484d'/%3E%3Crect x='12' y='1' width='9' height='9' rx='2.5' fill='%232a7ff0'/%3E%3Crect x='1' y='12' width='9' height='9' rx='2.5' fill='%23f5c02f'/%3E%3Crect x='12' y='12' width='9' height='9' rx='2.5' fill='%232f9e63'/%3E%3C/svg%3E">
 <title>Optimizer Tools</title>
 <style>
@@ -13,71 +15,110 @@
     color-scheme: light;
     --bg: #f5f6f8;
     --surface: #ffffff;
+    --surface-2: #f0f2f5;
     --border: #e1e4e9;
     --text: #1b1f24;
     --muted: #5f6670;
     --accent: #3a5ccc;
     --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 8px rgba(16, 24, 40, .06);
+    --shadow-hover: 0 2px 4px rgba(16, 24, 40, .06), 0 8px 22px rgba(16, 24, 40, .12);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
       --bg: #111317;
       --surface: #181b20;
+      --surface-2: #20242a;
       --border: #2c3138;
       --text: #e8eaed;
       --muted: #a2a9b3;
       --accent: #7f9cff;
       --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+      --shadow-hover: 0 2px 6px rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .4);
     }
   }
 
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; }
-  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; }
-  .lede { margin: 0 0 22px; color: var(--muted); }
+  main { max-width: 860px; margin: 0 auto; padding: clamp(32px, 12vh, 120px) 24px 56px; }
+  .brand { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
+  .brand svg { flex: none; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.015em; margin: 0; }
+  .lede { margin: 0 0 28px; color: var(--muted); max-width: 60ch; text-wrap: pretty; }
 
-  .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
   .category {
-    display: flex; align-items: center; gap: 16px; height: 100%; padding: 20px;
+    display: grid; grid-template-columns: auto 1fr auto; column-gap: 16px; align-items: center;
+    height: 100%; padding: 22px;
     background: var(--surface); color: var(--text); text-decoration: none;
-    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+    border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+    transition: border-color .15s, box-shadow .15s, transform .15s;
   }
-  .category:hover { border-color: var(--accent); }
-  .category:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .category img { flex: none; }
-  .category b { display: block; font-size: 16px; }
-  .category small { display: block; font-size: 13px; color: var(--muted); }
+  .category:hover { border-color: var(--accent); box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .category:active { transform: none; box-shadow: var(--shadow); }
+  .category:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; background: var(--surface-2); }
+  .icon img { display: block; }
+  .category h2 { font-size: 19px; line-height: 1.3; margin: 0; }
+  .go { color: var(--muted); transition: color .15s, transform .15s; }
+  .category:hover .go { color: var(--accent); transform: translateX(3px); }
+  .tools { grid-column: 1 / -1; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--border); font-size: 15px; color: var(--muted); }
+  .tools b { display: block; color: var(--text); font-weight: 650; }
+
+  .foot { margin: 28px 0 0; font-size: 14px; color: var(--muted); }
+
+  @media (max-width: 600px) {
+    main { padding: 32px 16px 40px; }
+    h1 { font-size: 26px; }
+    .category { padding: 18px; }
+    .icon { width: 52px; height: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .category, .go { transition: none; }
+    .category:hover, .category:hover .go { transform: none; }
+  }
 </style>
 </head>
 <body>
 
 <main>
-  <h1>Optimizer Tools</h1>
-  <p class="lede">Choose a category.</p>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 22 22" aria-hidden="true">
+      <rect x="1" y="1" width="9" height="9" rx="2.5" fill="#e5484d"/><rect x="12" y="1" width="9" height="9" rx="2.5" fill="#2a7ff0"/>
+      <rect x="1" y="12" width="9" height="9" rx="2.5" fill="#f5c02f"/><rect x="12" y="12" width="9" height="9" rx="2.5" fill="#2f9e63"/>
+    </svg>
+    <h1>Optimizer Tools</h1>
+  </div>
+  <p class="lede">Pick your game to open its solver.</p>
 
   <!-- To add a category: create its folder (its own index.html, css/, js/ and images/) and add a link here. -->
   <ul class="categories">
     <li>
-      <a class="category" href="mini-game/index.html">
-        <img src="mini-game/images/icon.svg" width="40" height="40" alt="">
-        <span><b>Mini Game</b><small>Tile Clear Solver</small></span>
+      <a class="category" href="mini-game/index.html" aria-labelledby="cat-mini" aria-describedby="cat-mini-tools">
+        <span class="icon"><img src="mini-game/images/icon.svg" width="36" height="36" alt=""></span>
+        <h2 id="cat-mini">Mini Game</h2>
+        <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+        <p class="tools" id="cat-mini-tools"><b>Tile Clear Solver</b> Draw your board and get the fewest taps that clear it, step by step.</p>
       </a>
     </li>
     <li>
-      <a class="category" href="tower-of-saviors/index.html">
-        <img src="tower-of-saviors/images/icon.svg" width="40" height="40" alt="">
-        <span><b>Tower of Saviors</b><small>Target Optimizer</small></span>
+      <a class="category" href="tower-of-saviors/index.html" aria-labelledby="cat-tos" aria-describedby="cat-tos-tools">
+        <span class="icon"><img src="tower-of-saviors/images/icon.svg" width="36" height="36" alt=""></span>
+        <h2 id="cat-tos">Tower of Saviors</h2>
+        <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+        <p class="tools" id="cat-tos-tools"><b>Target Optimizer</b> Find which items reach a target value with the least waste.</p>
       </a>
     </li>
   </ul>
+
+  <p class="foot">Everything runs in your browser. What you enter stays on this device.</p>
 </main>
 
 <script>

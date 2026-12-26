@@ -14,7 +14,10 @@
     priority: $('tgPriority'), priorityEcho: $('tgPriorityEcho'),
     global: $('tgGlobal'), boost: $('tgBoost'), formula: $('tgFormula'),
     body: $('tgBody'), total: $('tgTotal'), add: $('tgAdd'), reset: $('tgReset'),
-    result: $('tgResult'), busy: $('tgBusy'), busyText: $('tgBusyText')
+    result: $('tgResult'), busy: $('tgBusy'), busyText: $('tgBusyText'),
+    plan: $('tgPlan'), live: $('tgLive'),
+    peek: $('tgPeek'), peekHead: $('tgPeekHead'), peekText: $('tgPeekText'), peekGo: $('tgPeekGo'),
+    toast: $('tgToast'), toastText: $('tgToastText'), toastUndo: $('tgToastUndo')
   };
 
   let uid = 0;
@@ -37,6 +40,11 @@
   const gcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
   const ceilDivBig = (a, b) => (a + b - 1n) / b;
   const bp = (pct) => Math.round(pct * 100); // percent -> basis points
+  const smooth = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  function markBad(input, bad) {
+    input.classList.toggle('invalid', bad);
+    if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
 
   // Accepts "6,000,000", "6000000", "1.5m", "250k", "2b", "1e6".
   function parseAmount(str) {
@@ -89,25 +97,30 @@
   /* ---------- settings ---------- */
   function setupPct(root, key) {
     const input = root.querySelector('.custom input');
+    const echo = $(root.id + 'Echo');
+    const flag = (bad) => {
+      markBad(input, bad);
+      echo.textContent = bad ? `Enter a number from 0 to ${fmt(MAX_PCT)}.` : '';
+    };
     root.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => {
       S[key] = { value: +b.dataset.v, custom: false };
       input.value = '';
-      input.classList.remove('invalid');
+      flag(false);
       renderPct(root, key);
       updateComputed();
       changed();
     }));
     input.addEventListener('input', () => {
-      if (input.value.trim() === '') { input.classList.remove('invalid'); return; }
+      if (input.value.trim() === '') { flag(false); return; }
       const p = parsePct(input.value);
-      input.classList.toggle('invalid', isNaN(p));
+      flag(isNaN(p));
       if (isNaN(p)) return;
       S[key] = { value: p, custom: true };
       renderPct(root, key);
       updateComputed();
       changed();
     });
-    input.addEventListener('blur', () => { input.classList.remove('invalid'); renderPct(root, key); });
+    input.addEventListener('blur', () => { flag(false); renderPct(root, key); });
   }
   function renderPct(root, key) {
     const st = S[key];
@@ -149,11 +162,11 @@
 
   function setTargetEcho() {
     const raw = el.target.value.trim();
-    el.target.classList.remove('invalid');
+    markBad(el.target, false);
     el.targetEcho.classList.remove('err');
     if (!raw) { el.targetEcho.textContent = 'You can type 1.5m, 250k or 2b.'; return; }
     if (!S.target) {
-      el.target.classList.add('invalid');
+      markBad(el.target, true);
       el.targetEcho.classList.add('err');
       el.targetEcho.textContent = `Enter a whole number from 1 to ${fmt(MAX_TARGET)}, like 25,000,000 or 25m.`;
       return;
@@ -185,9 +198,9 @@
     sortItems();
     el.body.innerHTML = S.items.map(it => `
       <tr data-id="${it.id}">
-        <td><input class="cell-input val" data-f="value" type="text" inputmode="decimal" autocomplete="off" aria-label="Item value" placeholder="Value" value="${it.value != null ? esc(fmt(it.value)) : ''}"></td>
-        <td><input class="cell-input qty" data-f="qty" type="number" min="0" max="${MAX_QTY}" step="1" aria-label="Quantity" value="${it.qty}"></td>
-        <td class="c"><label class="switch" title="Boost on / off"><input type="checkbox" data-f="boost" aria-label="Boost"${it.boost ? ' checked' : ''}><span></span></label></td>
+        <td><input class="cell-input val" data-f="value" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Item value" placeholder="Value" value="${it.value != null ? esc(fmt(it.value)) : ''}"></td>
+        <td><input class="cell-input qty" data-f="qty" type="number" inputmode="numeric" enterkeyhint="next" min="0" max="${MAX_QTY}" step="1" aria-label="Quantity" value="${it.qty}"></td>
+        <td class="c"><label class="switch" title="Boost on / off"><input type="checkbox" role="switch" data-f="boost" aria-label="Boost"${it.boost ? ' checked' : ''}><span></span></label></td>
         <td class="calc eff"></td>
         <td class="calc avail"></td>
         <td class="c"><button type="button" class="icon-btn" data-f="del" aria-label="Remove item" title="Remove item">${X_ICON}</button></td>
@@ -212,7 +225,15 @@
       const eff = it.value ? effective(it, F) : null;
       const avail = eff != null ? eff * it.qty : 0;
       total += avail;
-      tr.querySelector('.eff').textContent = eff != null ? fmt(eff) : '—';
+      const f = (name) => tr.querySelector(`[data-f="${name}"]`);
+      const name = it.value ? fmt(it.value) : 'new item';
+      f('qty').setAttribute('aria-label', 'Quantity of ' + name);
+      f('boost').setAttribute('aria-label', 'Boost for ' + name);
+      f('del').setAttribute('aria-label', 'Remove ' + name);
+      const bad = f('value').classList.contains('invalid') ? 'Check the value' : f('qty').classList.contains('invalid') ? 'Check the quantity' : '';
+      const effCell = tr.querySelector('.eff');
+      effCell.classList.toggle('bad', !!bad);
+      effCell.textContent = bad || (eff != null ? fmt(eff) : '—');
       tr.querySelector('.avail').textContent = eff != null ? fmt(avail) : '—';
       tr.classList.toggle('zero', !it.qty);
     });
@@ -229,13 +250,13 @@
       const raw = t.value.trim();
       const v = Math.round(parseAmount(raw));
       const ok = v >= 1 && v <= MAX_VALUE;
-      t.classList.toggle('invalid', raw !== '' && !ok);
+      markBad(t, raw !== '' && !ok);
       it.value = ok ? v : null;
     } else if (t.dataset.f === 'qty') {
       const raw = t.value.trim();
       const n = raw === '' ? 0 : Number(raw);
       const ok = Number.isInteger(n) && n >= 0 && n <= MAX_QTY;
-      t.classList.toggle('invalid', !ok);
+      markBad(t, !ok);
       it.qty = ok ? n : 0;
     } else return;
     updateComputed();
@@ -261,13 +282,50 @@
   el.body.addEventListener('focusin', e => {
     if (e.target.dataset && e.target.dataset.f === 'qty') setTimeout(() => { try { e.target.select(); } catch (err) { /* ignore */ } }, 0);
   });
+  // Enter goes from a value to its quantity, and from a quantity to the next one down.
+  el.body.addEventListener('keydown', e => {
+    const f = e.target.dataset.f;
+    if (e.key !== 'Enter' || (f !== 'value' && f !== 'qty')) return;
+    e.preventDefault();
+    const row = e.target.closest('tr');
+    const to = f === 'value' ? row : row.nextElementSibling;
+    if (to) to.querySelector('[data-f="qty"]').focus(); else e.target.blur();
+  });
   el.body.addEventListener('click', e => {
     const b = e.target.closest('[data-f="del"]');
     if (!b) return;
-    const it = itemOf(b);
+    const it = itemOf(b), at = S.items.indexOf(it);
     S.items = S.items.filter(x => x !== it);
     renderTable();
     changed();
+    // The pressed button is gone: move on to the next row's.
+    const rest = el.body.querySelectorAll('[data-f="del"]');
+    (rest[Math.min(at, rest.length - 1)] || el.add).focus();
+    offerUndo(it.value ? `Removed ${fmt(it.value)}.` : 'Removed the empty item.', () => { S.items.push(it); });
+  });
+
+  /* ---------- undo message ---------- */
+  let toastTimer = 0, undoFn = null;
+  function offerUndo(text, fn) {
+    undoFn = fn;
+    el.toast.hidden = false;
+    el.toastText.textContent = text;
+    armToast();
+  }
+  function armToast() { clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 10000); }
+  function hideToast() { clearTimeout(toastTimer); el.toast.hidden = true; undoFn = null; }
+  // Stays while you point at it or have it focused.
+  ['pointerenter', 'focusin'].forEach(t => el.toast.addEventListener(t, () => clearTimeout(toastTimer)));
+  ['pointerleave', 'focusout'].forEach(t => el.toast.addEventListener(t, armToast));
+  el.toastUndo.addEventListener('click', () => {
+    const fn = undoFn;
+    hideToast();
+    if (!fn) return;
+    fn();
+    renderTable();
+    changed();
+    el.add.focus({ preventScroll: true });
+    say('Undone.');
   });
 
   el.add.addEventListener('click', () => {
@@ -278,10 +336,11 @@
     if (input) input.focus();
   });
   el.reset.addEventListener('click', () => {
-    if (!window.confirm('Replace the item list with the 8 default items? Quantities you entered will be lost.')) return;
+    const before = S.items;
     S.items = defaults();
     renderTable();
     changed();
+    offerUndo('Item list reset to the 8 defaults.', () => { S.items = before; });
   });
 
   /* ---------- solving ---------- */
@@ -312,24 +371,69 @@
     return w;
   }
 
+  // One short spoken sentence once typing pauses, instead of reading out the whole plan on every key.
+  let sayTimer = 0;
+  function say(msg) {
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { el.live.textContent = msg; }, 900);
+  }
+
   function setBusy(on) {
+    el.plan.setAttribute('aria-busy', String(on));
     clearTimeout(busyTimer);
     if (on) busyTimer = setTimeout(() => { el.busy.hidden = false; el.busyText.textContent = 'Calculating…'; }, 150);
     else el.busy.hidden = true;
   }
 
-  function showEmpty(msg) {
+  /* the bar at the bottom of narrow screens, shown while the plan is off screen */
+  let peekReady = false, planSeen = false;
+  function showPeek(head, text, cls) {
+    peekReady = !!head;
+    el.peekHead.textContent = head;
+    el.peekHead.className = cls || '';
+    el.peekText.textContent = text;
+    el.peek.hidden = !peekReady || planSeen;
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => {
+      planSeen = es[es.length - 1].isIntersecting;
+      el.peek.hidden = !peekReady || planSeen;
+    }, { rootMargin: '-56px 0px -120px 0px' }).observe(el.plan);
+  }
+  el.peekGo.addEventListener('click', () => el.plan.scrollIntoView({ behavior: smooth(), block: 'start' }));
+
+  const DOT = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7.2"/></svg>';
+  const TICK = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor"/><path d="m5.4 9.3 2.4 2.4 4.8-5" fill="none" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // What is still missing before there can be a plan. Each open step jumps to its field.
+  function showEmpty() {
+    const step = (ok, id, todo, did) => ok
+      ? `<li class="ok">${TICK}<span>${did}</span></li>`
+      : `<li>${DOT}<button type="button" class="link" data-go="${id}">${todo}</button></li>`;
     if (pending && worker) { worker.terminate(); worker = null; }
     pending = null;
     setBusy(false);
-    el.result.innerHTML = `<div class="res-head"><h2>Best plan</h2></div><p class="res-empty">${msg}</p>`;
+    showPeek('', '');
+    say('');
+    el.result.innerHTML = `<div class="res-head"><h2>Best plan</h2></div>
+      <p class="res-empty">Your plan appears here once you:</p>
+      <ul class="todo">
+        ${step(!!S.target, 'target', 'Enter a target value', 'Target value entered')}
+        ${step(S.items.some(it => it.value > 0 && it.qty > 0), 'qty', 'Enter how many items you have', 'Quantities entered')}
+      </ul>`;
   }
+  el.result.addEventListener('click', e => {
+    const b = e.target.closest('[data-go]');
+    if (!b) return;
+    const to = b.dataset.go === 'target' ? el.target : el.body.querySelector('[data-f="qty"]') || el.add;
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ behavior: smooth(), block: 'center' });
+  });
 
   function solveNow() {
     const T = S.target;
-    if (!T) return showEmpty('Enter a target value to get a plan.');
+    if (!T) return showEmpty();
     const used = S.items.filter(it => it.value > 0 && it.qty > 0).map(it => ({ ...it }));
-    if (!used.length) return showEmpty('Enter how many of each item you have in the <b>Quantity</b> column.');
+    if (!used.length) return showEmpty();
     const F = factors();
     const needRaw = Number(ceilDivBig(BigInt(T) * 100000000n, BigInt(F.A)));
     const job = {
@@ -407,6 +511,12 @@
          <div class="tile good"><span>Reached</span><b>${fmt(reached)}</b></div>
          <div class="tile${diffBig === 0n ? ' good' : ''}"><span>Waste</span><b>${fmt(diff)}</b><small>${pctTxt} of target</small></div>
          <div class="tile"><span>Items used</span><b>${nUsed.toLocaleString()}</b><small>of ${owned.toLocaleString()} owned</small></div>`;
+
+    const items = nUsed.toLocaleString() + (nUsed === 1 ? ' item' : ' items');
+    const head = badge.replace('✓ ', '');
+    const sum = m.status === 'short' ? 'Short by ' + fmt(-diff) : (diffBig === 0n ? 'No waste' : 'Waste ' + fmt(diff)) + ' · ' + items;
+    showPeek(head, sum, cls);
+    say(`${head}. ${sum.replace(' · ', ', ')}.`);
 
     const rows = used.map((it, i) => ({ it, c: counts[i] })).filter(r => r.c > 0)
       .sort((a, b) => b.it.value - a.it.value)

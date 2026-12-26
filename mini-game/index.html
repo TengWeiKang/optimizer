@@ -6,12 +6,16 @@
 <!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="description" content="Mini Game tools: a tile-clearing puzzle solver that finds the fewest taps to clear a board.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181b20" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="images/icon.svg">
 <title>Mini Game</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/tile-clear.css">
 </head>
 <body>
+
+<a class="skip" href="#main">Skip to the tool</a>
 
 <header class="topbar">
   <div class="brand">
@@ -32,24 +36,25 @@
   </nav>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <section class="tool" data-tool="tile-clear" role="tabpanel">
     <div class="tool-head">
       <h1>Tile Clear Solver</h1>
-      <p class="lede">Draw a board of numbers or letters, then let the solver find the fewest taps that clear it. Tapping a tile removes it together with every identical tile connected to it, and the tiles above fall down to fill the gap.</p>
+      <p class="lede">Draw your board, then press Solve to get the fewest taps that clear it.</p>
     </div>
 
     <div class="layout">
       <!-- Editor -->
       <div class="card">
+        <h2>Board</h2>
         <div class="controls">
-          <label class="field">X (columns)
-            <input id="inCols" type="number" min="1" max="30" value="6">
+          <label class="field">Columns
+            <input id="inCols" type="number" inputmode="numeric" min="1" max="30" value="6">
           </label>
-          <label class="field">Y (rows)
-            <input id="inRows" type="number" min="1" max="30" value="6">
+          <label class="field">Rows
+            <input id="inRows" type="number" inputmode="numeric" min="1" max="30" value="6">
           </label>
-          <button id="btnNew" class="btn primary" type="button">New board</button>
+          <button id="btnNew" class="btn" type="button">New board</button>
           <div class="spacer"></div>
           <label class="field">Random colours
             <select id="selRandColors">
@@ -61,81 +66,111 @@
             </select>
           </label>
           <button id="btnRandom" class="btn" type="button">Random fill</button>
-          <button id="btnClear" class="btn" type="button">Clear all</button>
         </div>
 
         <div class="mode-row">
-          <span class="palette-label">Edit mode</span>
           <div class="seg" id="editMode" role="group" aria-label="Edit mode">
             <button type="button" data-v="paint" title="Pick a number, then click or drag over cells">Paint</button>
             <button type="button" data-v="type" title="Select a cell, then type its value">Type</button>
           </div>
           <span class="brush" id="brushInfo"></span>
+          <div class="spacer"></div>
+          <button id="btnUndo" class="btn" type="button" title="Undo the last change to the board (Ctrl+Z)" disabled>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h6.75a4 4 0 0 1 0 8H6"/></svg>
+            Undo
+          </button>
+          <button id="btnClear" class="btn" type="button">Clear all</button>
         </div>
 
         <div class="palette" id="palette"></div>
 
         <div class="board-wrap" id="boardWrap">
-          <div id="board" class="board" tabindex="0" aria-label="Puzzle board editor"></div>
+          <div id="board" class="board" tabindex="0" role="grid" aria-label="Puzzle board"></div>
         </div>
+        <p class="hint wide-hint" id="wideHint" hidden>This board is wider than the screen. Switch to <b>Type</b> to scroll it with a finger.</p>
 
         <div class="board-foot">
-          <p class="hint" id="editHint"></p>
           <div class="stats" id="boardStats"></div>
+          <label class="adv"><input type="checkbox" id="chkAdvance" checked> Jump to the next cell after typing</label>
+          <p class="hint" id="editHint"></p>
         </div>
-        <label class="adv"><input type="checkbox" id="chkAdvance" checked> Jump to the next cell after typing a number</label>
       </div>
 
       <!-- Solver -->
-      <div class="card">
+      <div class="card solve">
         <h2>Solve</h2>
-        <label class="field full">Minimum group size to tap
-          <select id="selMinGroup">
-            <option value="1" selected>1 — a single tile can be tapped</option>
-            <option value="2">2 — needs at least 2 connected</option>
-            <option value="3">3 — needs at least 3 connected</option>
-          </select>
-        </label>
-        <label class="check">
-          <input type="checkbox" id="chkShift">
-          <span>Slide columns left when a column empties<small>Leave off if empty columns just stay empty.</small></span>
-        </label>
-        <label class="field full">Search effort
-          <select id="selEffort">
-            <option value="quick">Quick — up to 250k positions</option>
-            <option value="standard" selected>Standard — up to 1M positions</option>
-            <option value="thorough">Thorough — up to 3M positions</option>
-          </select>
-        </label>
-        <div class="row">
-          <button id="btnSolve" class="btn primary block" type="button">Solve</button>
-          <button id="btnStop" class="btn block" type="button" hidden>Stop</button>
-        </div>
-        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <button id="btnSolve" class="btn primary block" type="button">Solve</button>
+        <button id="btnStop" class="btn block" type="button" hidden>Stop</button>
+        <div id="status" class="status"></div>
+        <div id="live" class="sr-only" role="status"></div>
 
-        <div class="rules">
-          <strong style="color:var(--text)">How it works</strong>
+        <div class="options">
+          <label class="field full">Minimum group size to tap
+            <select id="selMinGroup">
+              <option value="1" selected>1: a single tile can be tapped</option>
+              <option value="2">2: needs at least 2 connected</option>
+              <option value="3">3: needs at least 3 connected</option>
+            </select>
+          </label>
+          <label class="field full">Search effort
+            <select id="selEffort">
+              <option value="quick">Quick: up to 250k positions</option>
+              <option value="standard" selected>Standard: up to 1M positions</option>
+              <option value="thorough">Thorough: up to 3M positions</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="chkShift">
+            <span>Slide columns left when a column empties<small>Leave off if empty columns just stay empty.</small></span>
+          </label>
+        </div>
+
+        <details class="help">
+          <summary>How it works</summary>
           <ol>
-            <li>Tiles connect up, down, left and right (not diagonally).</li>
+            <li>Tapping a tile removes it and every identical tile connected to it (up, down, left and right, not diagonally).</li>
             <li>Tiles above a removed group fall straight down.</li>
             <li>Empty cells with tiles above them are treated as gaps, so those tiles drop first.</li>
-            <li>The solver proves the minimum when it can; on very large boards it reports the best sequence found and how close it is.</li>
+            <li>The solver proves the minimum when it can. On very large boards it reports the best sequence found and how close it is.</li>
           </ol>
-        </div>
+        </details>
       </div>
     </div>
 
     <!-- Solution -->
-    <section id="solution" class="card solution" hidden>
+    <section id="solution" class="card solution" aria-labelledby="solTitle" hidden>
       <div class="sol-head">
         <div class="sol-title">
-          <h2>Solution</h2>
+          <h2 id="solTitle">Solution</h2>
           <span id="solBadge" class="badge"></span>
         </div>
-        <button id="btnCopy" class="btn small" type="button">Copy steps</button>
+        <div class="sol-tools" id="solTools">
+          <div class="seg" id="solView" role="group" aria-label="Show the solution as">
+            <button type="button" data-v="step">Step by step</button>
+            <button type="button" data-v="all">All steps</button>
+          </div>
+          <button id="btnCopy" class="btn" type="button">Copy steps</button>
+        </div>
       </div>
       <p id="solText" class="sol-text"></p>
       <div id="solNotes"></div>
+
+      <div id="player" class="player" hidden>
+        <div class="play-info" aria-live="polite" aria-atomic="true">
+          <p class="play-n" id="playN"></p>
+          <p class="play-do" id="playDo"></p>
+          <p class="play-left" id="playLeft"></p>
+        </div>
+        <div class="play-board" id="playBoard"></div>
+        <div class="play-nav">
+          <div class="bar" aria-hidden="true"><span id="playBar"></span></div>
+          <div class="row">
+            <button id="playPrev" class="btn block" type="button">Back</button>
+            <button id="playNext" class="btn primary block" type="button">Next</button>
+          </div>
+          <p class="hint keys">Or use the <kbd>←</kbd> and <kbd>→</kbd> keys.</p>
+        </div>
+      </div>
       <div id="steps" class="steps"></div>
     </section>
   </section>
