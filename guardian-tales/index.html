@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="description" content="Guardian Tales tools: your hero and exclusive weapon collection, hero details and a party builder.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171d35" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="192x192" href="images/icon.png">
+<title>Guardian Tales</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/signs.css">
+<link rel="stylesheet" href="css/guardian.css">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to the tool</a>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="images/icon.png" width="28" height="28" alt="">
+    <span>Guardian Tales</span>
+  </div>
+  <!-- To add a tool to this category: add a .tab button with a data-tool id, a <section class="tool"> with the
+       same data-tool id, and its own files in css/ and js/. -->
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab active" role="tab" aria-selected="true" data-tool="heroes">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.6 13.4 3.4v4.4c0 3.2-2.3 5.5-5.4 6.6-3.1-1.1-5.4-3.4-5.4-6.6V3.4z"/></svg>
+      Heroes
+    </button>
+    <button class="tab" role="tab" aria-selected="false" data-tool="weapons">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 9.2 13.6 1.8l.6.6-7.4 8.4z"/><path d="m3.2 8.6 4.2 4.2M4.8 11.2l-2.6 2.6"/></svg>
+      Weapons
+    </button>
+    <button class="tab" role="tab" aria-selected="false" data-tool="party">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.6" cy="5.2" r="2.5"/><path d="M1.2 13.4c0-2.6 1.9-4.4 4.4-4.4s4.4 1.8 4.4 4.4"/><path d="M10.6 2.9a2.4 2.4 0 0 1 0 4.6M12 9.4c1.7.7 2.8 2.1 2.8 4"/></svg>
+      Parties
+    </button>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <p id="noSave" class="notice bad" role="alert" hidden>This browser isn't letting the page save. Use Collection, then Save a backup file, before you close it.</p>
+
+  <!-- Heroes -->
+  <section class="tool" data-tool="heroes" role="tabpanel">
+    <div class="page-head">
+      <div>
+        <h1>Heroes</h1>
+        <p class="lede">Open a hero to read their skills and exclusive weapon. Tap the tick to mark the ones you own.</p>
+      </div>
+      <div class="meter" id="heroMeter"></div>
+    </div>
+    <div class="notice" id="welcome" hidden>
+      <p><b>Start your collection.</b> Tap the tick on each hero you own, or load a backup file.</p>
+      <button class="btn small" type="button" data-act="load">Load a backup file</button>
+    </div>
+    <div id="heroFilters"></div>
+    <div class="list-head">
+      <p id="heroCount" role="status"></p>
+      <label class="switch" title="Show heroes that have a myth form with their myth picture, and the weapons in your parties too"><input type="checkbox" id="mythArt"><span>Myth forms</span></label>
+      <div class="menu-wrap">
+        <button class="btn small" type="button" data-menu="collectionMenu" aria-expanded="false" aria-controls="collectionMenu">Collection
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>
+        </button>
+        <div class="menu" id="collectionMenu" hidden>
+          <button type="button" data-act="own-all">Mark the heroes shown and their weapons as owned</button>
+          <button type="button" data-act="own-none">Mark the heroes shown and their weapons as not owned</button>
+          <hr>
+          <button type="button" data-act="save">Save a backup file</button>
+          <button type="button" data-act="load">Load a backup file</button>
+          <p>Your collection and parties are kept in this browser only. A backup file moves them to another one.</p>
+        </div>
+      </div>
+    </div>
+    <ul class="hero-grid" id="heroGrid"></ul>
+    <p class="nothing" id="heroNone" hidden>No hero matches. Try a shorter word or clear the filters.</p>
+  </section>
+
+  <!-- Exclusive weapons -->
+  <section class="tool" data-tool="weapons" role="tabpanel" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Exclusive weapons</h1>
+        <p class="lede">Every weapon made for one hero, with the state its skill causes. Open one to read all its numbers.</p>
+      </div>
+      <div class="meter" id="weaponMeter"></div>
+    </div>
+    <div id="weaponFilters"></div>
+    <div class="list-head">
+      <p id="weaponCount" role="status"></p>
+      <ul class="grades" aria-label="Tile colours"><li class="g-epic">Epic</li><li class="g-legendary">Legendary</li><li class="g-myth">Myth form</li></ul>
+    </div>
+    <ul class="weapon-grid" id="weaponGrid"></ul>
+    <p class="nothing" id="weaponNone" hidden>No weapon matches. Try a shorter word or clear the filters.</p>
+  </section>
+
+  <!-- Parties -->
+  <section class="tool" data-tool="party" role="tabpanel" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Parties</h1>
+        <p class="lede">Pick four heroes and their weapons. The page shows how far their chain skills connect.</p>
+      </div>
+    </div>
+    <div class="party-tabs" id="partyTabs" role="group" aria-label="Your parties"></div>
+    <div id="partyView"></div>
+    <details class="help chain-help">
+      <summary>How chain skills connect</summary>
+      <ol id="chainHelp"></ol>
+    </details>
+  </section>
+</main>
+
+<!-- One hero -->
+<dialog id="detail" class="detail" aria-labelledby="dName"></dialog>
+
+<!-- Choosing a hero or a weapon for a party -->
+<dialog id="picker" class="picker" aria-labelledby="pkTitle">
+  <div class="pk-head">
+    <h2 id="pkTitle"></h2>
+    <button class="icon-btn" type="button" id="pkClose" aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg>
+    </button>
+    <p id="pkNote" hidden></p>
+    <div class="tray" id="pkTray" role="group" aria-label="Places in this party"></div>
+    <div id="pkFilters"></div>
+  </div>
+  <div class="pk-list" id="pkList" tabindex="-1"></div>
+  <p class="sr-only" role="status" id="pkLive"></p>
+</dialog>
+
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="js/nav.js"></script>
+<script src="js/data.js"></script>
+<script src="js/chain-engine.js"></script>
+<script src="js/portrait-engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/detail.js"></script>
+<script src="js/party.js"></script>
+</body>
+</html>

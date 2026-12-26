@@ -47,13 +47,13 @@
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 860px; margin: 0 auto; padding: clamp(32px, 12vh, 120px) 24px 56px; }
+  main { max-width: 1120px; margin: 0 auto; padding: clamp(32px, 12vh, 120px) 24px 56px; }
   .brand { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; }
   .brand svg { flex: none; }
   h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.015em; margin: 0; }
   .lede { margin: 0 0 28px; color: var(--muted); max-width: 60ch; text-wrap: pretty; }
 
-  .categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
   .category {
     display: grid; grid-template-columns: auto 1fr auto; column-gap: 16px; align-items: center;
     height: 100%; padding: 22px;
@@ -96,7 +96,7 @@
     </svg>
     <h1>Optimizer Tools</h1>
   </div>
-  <p class="lede">Pick your game to open its solver.</p>
+  <p class="lede">Pick your game to open its tools.</p>
 
   <!-- To add a category: create its folder (its own index.html, css/, js/ and images/) and add a link here. -->
   <ul class="categories">
@@ -114,6 +114,14 @@
         <h2 id="cat-tos">Tower of Saviors</h2>
         <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
         <p class="tools" id="cat-tos-tools"><b>Target Optimizer</b> Find which items reach a target value with the least waste.</p>
+      </a>
+    </li>
+    <li>
+      <a class="category" href="guardian-tales/index.html" aria-labelledby="cat-gt" aria-describedby="cat-gt-tools">
+        <span class="icon"><img src="guardian-tales/images/icon.png" width="40" height="40" alt=""></span>
+        <h2 id="cat-gt">Guardian Tales</h2>
+        <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+        <p class="tools" id="cat-gt-tools"><b>Heroes, Weapons and Parties</b> Track what you own, read every hero's skills and weapon, and build parties that chain.</p>
       </a>
     </li>
   </ul>

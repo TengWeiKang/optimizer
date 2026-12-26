@@ -18,6 +18,20 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 - Items with Boost on count as `value × (1 + Global bonus) × (1 + Boost)`.
 - Removing an item or resetting the list can be undone for 10 seconds.
 
+## Guardian Tales
+
+### Heroes
+All 176 heroes as picture cards. Search by hero, weapon or skill, filter by element, role or the state a chain skill starts from, and tick the ones you own. Opening a hero shows the moving portrait, skills, compatible equipment and exclusive weapon, with their ascent form, myth form and costumes. The address names the open hero (`?hero=...`), so it can be bookmarked.
+
+### Weapons
+The 161 exclusive weapons with type, DPS and the state their skill causes, on tiles like the game's own: green for Epic, gold for Legendary, and pink with six stars for the 40 myth forms, which are listed next to the standard ones. The same tiles are used for a hero's weapon and in the parties. Ordinary weapons have a plain tile, because their grade isn't known.
+
+### Parties
+Four heroes and their weapons per party, as many parties as you like. The page works out how far their chain skills connect, and while you choose it marks the heroes that make the chain longer. Heroes are only offered weapons they can equip; a saved party with a weapon that doesn't fit is marked, and such a weapon doesn't start a chain.
+
+- The collection and parties are saved in the browser (`localStorage`, key `gt-party-builder`). **Collection → Save a backup file** moves them to another browser.
+- Backup files from the old `party_builder.html` page load here too, and the other way round.
+
 ## Folders
 Each category is a folder that holds everything it needs, and uses no file outside it:
 
@@ -33,9 +47,18 @@ tower-of-saviors/       Tower of Saviors
   css/                  base.css, target.css
   js/                   nav.js, target-engine.js, target.js
   images/
+guardian-tales/         Guardian Tales
+  index.html
+  css/                  base.css, signs.css (the game's element, role and star signs), guardian.css
+  js/                   nav.js, data.js (all heroes and weapons), store.js (saved collection and shared pieces),
+                        collection.js (Heroes, Weapons), detail.js (one hero), party.js (Parties),
+                        chain-engine.js (chain skills), portrait-engine.js (moving portraits)
+  images/               art/ (whole portraits), card/ (cut around the face), face/ (small), weapon/
+  portraits/            the moving portraits, one file each, loaded when a hero is opened
 ```
 
 - `base.css` and `nav.js` are the same in every category. Each folder has its own copy, so a change to one has to be copied to the others.
+- `guardian-tales/portraits/` is about 160 MB, most of this repository. The page works without it: every hero then shows the still picture.
 - A category does not lead back to the first page. Its pages have no link to it, and the first page opens a category with `location.replace`, so the browser's Back button skips it too.
 - To add a tool to a category, add a tab button and a `<section class="tool">` with the same `data-tool` id to its `index.html`, plus its own files in `css/` and `js/`.
 - To add a category, create its folder and add a link to the first page.
