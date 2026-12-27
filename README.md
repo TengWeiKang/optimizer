@@ -21,16 +21,29 @@ Enter a target value and the items you own (value, quantity and whether Boost ap
 ## Guardian Tales
 
 ### Heroes
-All 176 heroes as picture cards. Search by hero, weapon or skill, filter by element, role or the state a chain skill starts from, and tick the ones you own. Opening a hero shows the moving portrait, skills, compatible equipment and exclusive weapon, with their ascent form, myth form and costumes. The address names the open hero (`?hero=...`), so it can be bookmarked.
+All 175 heroes as picture cards. Search by hero, weapon or skill, filter by element, role, rarity, form or costume, the state a chain skill starts from, your collection, equipment and party buff, and tick the ones you own. All filters are in one panel behind the Filters button, and as many options as you like can be ticked: a hero has to fit one of the ticked options in every group that has any. What is ticked is listed next to the number of results. While the list is filtered by party buffs, every card shows how strong they are. Exclusive weapons and the choice of heroes and weapons for a party have the same panel. Opening a hero shows the moving portrait, stats, skills, compatible equipment and exclusive weapon, with their ascent form, myth form and costumes. In those forms every change from the standard one is marked where it happens, such as `300% → 360%`, or with a plus sign when something is new. The address names the open hero (`?hero=...`), so it can be bookmarked.
+
+- The stats and texts are the game's own, read from its screens in December 2026. Nothing is added to them from anywhere else. The collaboration heroes Alicia, Dai, Fern, Frieren, Klen, Maam, Milim, Nelluru, Popp, Rimuru, Shuna, Stark and Xellos have short notes instead and no stats, because there were no screenshots of them.
+- The filters for heroes are listed in `heroGroups` in `store.js`. The party buffs to choose from are read from the heroes in `data.js`, so a new one appears by itself. Nothing in the filter bar may appear or change its size while filtering, and the panel lies over the list, so that nothing ever moves.
+- Fei and Mei are one hero, and so are the Female and the Male Knight: one card, one tick and one place in a party. A switch in the details and in the party chooses which of the two is shown. In `data.js` the second one is a short entry with `"of"`.
+- How changes are written in the texts of `data.js`: `{300%>360%}` for a new value, `{+words}` for something added and `{-words}` for something gone.
 
 ### Weapons
-The 161 exclusive weapons with type, DPS and the state their skill causes, on tiles like the game's own: green for Epic, gold for Legendary, and pink with six stars for the 40 myth forms, which are listed next to the standard ones. The same tiles are used for a hero's weapon and in the parties. Ordinary weapons have a plain tile, because their grade isn't known.
+The 162 exclusive weapons with type, DPS and the state their skill causes, on tiles like the game's own: green for Epic, gold for Legendary, and pink with six stars for the 41 myth forms, which are listed next to the standard ones. The stars are green for Epic and gold for Legendary. The same tiles are used for a hero's weapon and in the parties. Ordinary weapons have a plain tile, because their grade isn't known.
 
 ### Parties
 Four heroes and their weapons per party, as many parties as you like. The page works out how far their chain skills connect, and while you choose it marks the heroes that make the chain longer. Heroes are only offered weapons they can equip; a saved party with a weapon that doesn't fit is marked, and such a weapon doesn't start a chain.
 
 - The collection and parties are saved in the browser (`localStorage`, key `gt-party-builder`). **Collection → Save a backup file** moves them to another browser.
 - Backup files from the old `party_builder.html` page load here too, and the other way round.
+
+### Spoilers
+A new hero and their exclusive weapon can be covered until they are out. The lists then show a mosaic with a countdown, and it goes away by itself at the set time, also on a page that is already open. Clicking the mosaic asks first and then shows both right away; the browser remembers that, and **Hide it again** in the hero's details takes it back.
+
+- To cover a hero, add a line with their id and the time to `UNTIL` at the top of `guardian-tales/js/spoiler.js`, for example `bridge_chef: '2027-01-05T13:00+08:00'`. A line whose time has passed can be deleted.
+- Search, filters, counts and links don't give a covered hero away, and the weapon is left out of the party's weapon list, because being offered there would tell its type.
+- Whoever owns the hero or has them in a party sees them without the mosaic.
+- It is a cover, not a secret: the names, texts and pictures are in the site's files and in this repository. The time comes from the visitor's own clock.
 
 ## Folders
 Each category is a folder that holds everything it needs, and uses no file outside it:
@@ -51,9 +64,11 @@ guardian-tales/         Guardian Tales
   index.html
   css/                  base.css, signs.css (the game's element, role and star signs), guardian.css
   js/                   nav.js, data.js (all heroes and weapons), store.js (saved collection and shared pieces),
+                        spoiler.js (heroes covered until a set time), texts.js (skill texts with their changes marked),
                         collection.js (Heroes, Weapons), detail.js (one hero), party.js (Parties),
                         chain-engine.js (chain skills), portrait-engine.js (moving portraits)
-  images/               art/ (whole portraits), card/ (cut around the face), face/ (small), weapon/
+  images/               art/ (whole portraits), card/ (cut around the face), face/ (the hero icons), char/ (the characters
+                        seen in the game, 64 x 64 pixels with the feet at the bottom), weapon/
   portraits/            the moving portraits, one file each, loaded when a hero is opened
 ```
 

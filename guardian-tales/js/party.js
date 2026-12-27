@@ -4,7 +4,7 @@
    Parties: four heroes with their weapons, and whether their chain skills connect
    ===================================================================== */
 (function () {
-  const G = window.GT, $ = G.$, S = G.S, esc = G.esc, Chain = window.GTChain, view = $('partyView'), dlg = $('picker');
+  const G = window.GT, $ = G.$, S = G.S, esc = G.esc, Spoiler = G.spoiler, Chain = window.GTChain, view = $('partyView'), dlg = $('picker');
   let cur = 0;                           // the party on screen
 
   const party = () => S.parties[cur];
@@ -13,6 +13,7 @@
   const check = p => Chain.check(members(p), G.weapons);
   // Their exclusive weapon; the owned one when there are two.
   const firstWeapon = id => { const w = G.heroes.get(id).w; return w.find(x => S.weapons.has(x)) || w[0] || null; };
+  const other = id => G.pairs[id].find(x => x !== G.as(id));   // Mei, while Fei is shown
   const placeName = i => i ? 'Hero ' + (i + 1) : 'Leader';
   const tracking = () => S.heroes.size + S.weapons.size > 0;   // without a collection there is nothing to say about owning
   const and = (a, word) => a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + word + ' ' + a[a.length - 1] : a[0] || '';
@@ -34,9 +35,10 @@
       + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" decoding="async" draggable="false">'
       + '<span class="signs">' + G.element(h) + G.role(h) + '</span><span class="cap">' + G.stars(h) + '<b>' + esc(name) + '</b>' + (tracking() && !own ? '<small class="lack">Not owned</small>' : G.titleOf(s.h) ? '<small>' + esc(G.titleOf(s.h)) + '</small>' : '') + '</span></button>'
       + '<span class="place">' + placeName(i) + '</span>'
-      + '<button type="button" class="icon-btn slot-x" data-do="clear" data-place="' + i + '" aria-label="Remove ' + esc(name) + '" title="Remove">' + G.icon(G.ICON.close, 16) + '</button></div>'
+      + '<button type="button" class="icon-btn slot-x" data-do="clear" data-place="' + i + '" aria-label="Remove ' + esc(name) + '" title="Remove">' + G.icon(G.ICON.close, 16) + '</button>'
+      + (G.pairs[s.h] ? '<button type="button" class="slot-swap" data-do="look" data-place="' + i + '" aria-label="Switch to ' + esc(G.ownName(other(s.h))) + '" title="Switch to ' + esc(G.ownName(other(s.h))) + '">' + G.icon(G.ICON.swap, 16) + esc(G.lookName(other(s.h))) + '</button>' : '') + '</div>'
       + '<button type="button" class="slot-weapon" data-do="weapon" data-place="' + i + '" aria-label="Weapon of ' + esc(name) + ': ' + (w ? esc(G.weaponName(w)) : 'none') + (wrong ? ", which they can't equip" : '') + '. Choose another weapon">'
-      + (w ? G.weaponPic(w, { myth: S.myth }) + '<span class="what"><b>' + esc(G.weaponName(w)) + '</b>' + (skill && skill[0] ? G.state(skill[0]) : '') + (wrong ? '<small class="lack bad">Can\'t equip this ' + G.types[G.typeOf(w)].toLowerCase() + '</small>' : tracking() && !wOwn ? '<small class="lack">Not owned</small>' : G.owners[w] && !h.w.includes(w) ? '<small>Made for ' + esc(G.owners[w].map(G.nameOf).join(' / ')) + '</small>' : G.owners[w] ? '' : '<small>Ordinary weapon</small>') + '</span>'
+      + (w ? G.weaponPic(w, { myth: S.myth }) + '<span class="what"><b>' + esc(G.weaponName(w)) + '</b>' + (skill && skill[0] ? G.state(skill[0]) : '') + (wrong ? '<small class="lack bad">Can\'t equip this ' + G.types[G.typeOf(w)].toLowerCase() + '</small>' : tracking() && !wOwn ? '<small class="lack">Not owned</small>' : G.owners[w] && !h.w.includes(w) ? '<small>Made for ' + esc(G.owners[w].map(G.listName).join(' / ')) + '</small>' : G.owners[w] ? '' : '<small>Ordinary weapon</small>') + '</span>'
         : '<span class="gear none">' + G.icon(G.ICON.plus, 20) + '</span><span class="what"><b>No weapon</b><small>Choose one</small></span>') + '</button>'
       + '<div class="slot-tools">' + move(-1, 'left') + '<button type="button" class="btn small" data-do="details" data-place="' + i + '">Details</button>' + move(1, 'right') + '</div></li>';
   }
@@ -79,13 +81,20 @@
       + (r.left.length ? '<p class="small-note">Left out: ' + r.left.map(x => call(x.id) + ' (starts from ' + x.needs.map(s => G.STATE[s]).join(' or ') + ')').join(', ') + '.</p>' : '') + without);
   }
 
+  // What ascent or the myth form makes of a party buff.
+  function inForm(from, to, form) {
+    if (!to) return '';
+    // The buff itself stands above, so it's repeated only to show a number that changes in it.
+    const added = to.startsWith(from) && to.slice(from.length).match(/^\{\+[\s/]*([^{}]*)\}$/);
+    return '<p class="up-' + form + '">' + G.texts.via(form, form === 'a' ? 'Ascent' : 'Myth') + ' ' + (added ? G.texts.mark('', added[1]) : G.texts.line(to)) + '</p>';
+  }
   function bonusHtml(p) {
     const rows = p.slots.filter(Boolean).map(s => {
       const h = G.heroes.get(s.h), k = h.k[Math.max(0, h.w.indexOf(s.w))] || h.k[0] || {}, my = k.my && k.my.B, as = k.as && k.as.B;
       if (!k.B && !my && !as) return '';
-      return '<li>' + G.face(s.h) + '<span><b>' + esc(k.B || 'Not known') + '</b><small>' + esc(G.nameOf(s.h)) + (as ? ', with ascent ' + esc(as) : '') + (my ? ', with myth ' + esc(my) : '') + '</small></span></li>';
+      return '<li>' + G.face(s.h) + '<div><b>' + esc(k.B || 'Not known') + '</b><small>' + esc(G.nameOf(s.h)) + '</small>' + inForm(k.B, as, 'a') + inForm(k.B, my, 'm') + '</div></li>';
     }).join('');
-    return rows ? '<section class="panel" aria-labelledby="bonusTitle"><div class="panel-head"><h2 id="bonusTitle">Party bonuses</h2></div><ul class="bonus">' + rows + '</ul></section>' : '';
+    return rows ? '<section class="panel" aria-labelledby="bonusTitle"><div class="panel-head"><h2 id="bonusTitle">Party buffs</h2></div><ul class="bonus">' + rows + '</ul></section>' : '';
   }
 
   function draw() {
@@ -125,6 +134,7 @@
     switch (b.dataset.do) {
       case 'hero': case 'weapon': return openPicker(b.dataset.do, i);
       case 'details': return G.openHero(p.slots[i].h, { weapon: '', steps: p.slots.filter(Boolean).map(s => s.h), from: b });
+      case 'look': G.setLook(other(p.slots[i].h)); G.hideToast(); G.changed('look'); return focus('look', i);
       case 'clear': p.slots[i] = null; changed(); return focus('hero', i);
       case 'move': { const d = +b.dataset.dir; swap(i, i + d); changed(); view.querySelectorAll('.slot')[i + d].querySelector('[data-dir="' + d + '"]:not(:disabled), [data-dir]:not(:disabled)').focus(); return; }
       case 'copy': S.parties.splice(cur + 1, 0, { name: (G.partyName(cur) + ' copy').slice(0, G.MAX_NAME), slots: p.slots.map(s => s && { h: s.h, w: s.w }) }); cur++; changed(); return view.querySelector('[data-pname]').focus();
@@ -153,15 +163,14 @@
   $('pkFilters').append(heroHost, armHost);
   const RANK = { U: 0, C: 1, A: 2, R: 3, N: 4 };
   const heroPick = G.filters(heroHost, {
-    id: 'ph', hint: 'Hero, weapon or skill', signs: 'er',
-    selects: [G.CHAIN_FROM, { key: 'have', label: 'Show', options: [['', 'All heroes'], ['yes', 'Owned'], ['no', 'Not owned'], ['next', 'Makes the chain longer'], ['myth', 'Has a myth form']] },
-      { key: 'sort', label: 'Sort by', sort: true, options: [['own', 'Owned first'], ['name', 'Name'], ['rank', 'Rarity']] }]
+    id: 'ph', hint: 'Hero, weapon or skill',
+    groups: G.heroGroups([{ key: 'have', label: 'Your collection', options: [['yes', 'Owned'], ['no', 'Not owned']] }, { key: 'next', label: 'This party', options: [['next', 'Extends the chain']] }]),
+    sort: [['own', 'Owned first'], ['name', 'Name'], ['rank', 'Rarity']]
   }, () => { drawPicker(); $('pkList').scrollTop = 0; });
-  const ARM_KINDS = [['', 'All weapons'], ['x', 'Exclusive weapons'], ['yes', 'Exclusive, owned'], ['o', 'Ordinary weapons']];
   const armPick = G.filters(armHost, {
-    id: 'pw', hint: 'Weapon, hero or skill', signs: '',
-    selects: [{ key: 'kind', label: 'Show', options: ARM_KINDS },
-      { key: 'causes', label: 'Skill causes', options: [['', 'Any state'], ['A', 'Airborne'], ['D', 'Downed'], ['I', 'Injured']] }]
+    id: 'pw', hint: 'Weapon, hero or skill',
+    groups: [{ key: 'kind', label: 'Weapons', options: [['yes', 'Exclusive, owned'], ['no', 'Exclusive, not owned'], ['o', 'Ordinary']] },
+      { key: 'causes', label: 'Skill causes', options: G.STATES }, { key: 'type', label: 'Type', wide: true, options: [] }]
   }, () => { drawPicker(); $('pkList').scrollTop = 0; });
 
   function openPicker(kind, i) {
@@ -169,7 +178,7 @@
     heroHost.hidden = kind !== 'hero'; armHost.hidden = kind === 'hero';
     if (kind === 'weapon') {
       const types = G.typesOf(party().slots[i].h);
-      armPick.setOptions('kind', ARM_KINDS.concat(types.length > 1 ? types.map(t => [t, G.types[t]]) : []));
+      armPick.setOptions('type', types.length > 1 ? types.map(t => [t, G.types[t]]) : []);
     }
     (kind === 'hero' ? heroPick : armPick).reset();
     G.hideToast();
@@ -197,35 +206,38 @@
     $('pkTray').innerHTML = slots.map((s, k) => '<button type="button" data-tray="' + k + '" aria-pressed="' + (k === i) + '" aria-label="' + placeName(k) + ': ' + (s ? esc(G.fullName(s.h)) : 'empty') + '">' + (s ? G.face(s.h) : '<i>' + (k + 1) + '</i>') + '<span>' + (s ? esc(G.nameOf(s.h)) : placeName(k)) + '</span></button>').join('');
 
     const f = heroPick.state, base = i ? reach(null) : 0, longer = id => i > 0 && !slots.some(s => s && s.h === id) && reach(id) > base;
-    const HAS = { yes: h => S.heroes.has(h.id), no: h => !S.heroes.has(h.id), next: h => longer(h.id), myth: h => !!h.m };
+    const HAS = { yes: h => S.heroes.has(h.id), no: h => !S.heroes.has(h.id) };
     const SORT = { own: (a, b) => S.heroes.has(b.id) - S.heroes.has(a.id), name: () => 0, rank: (a, b) => RANK[a.s] - RANK[b.s] || !!b.m - !!a.m };
-    const ids = Array.from(G.heroes.values()).filter(h => G.fits(h, f) && (!f.have || HAS[f.have](h)) && (!f.from || G.chainsFrom(h, f.from)) && (!f.q || G.finds(h.id, f.q)))
+    const veiled = heroPick.blank() ? Spoiler.covers() : [];
+    const ids = G.roster.filter(h => !Spoiler.covered(h.id) && G.fits(h, f) && G.any(f.have, v => HAS[v](h)) && G.any(f.next, () => longer(h.id)))
       .sort((a, b) => SORT[f.sort](a, b) || G.byName(a.id, b.id));
+    heroPick.found(G.plural(ids.length, 'hero', 'heroes'));
     $('pkList').innerHTML = ids.length ? '<ul class="hero-grid small">' + ids.map(h => {
       const k = slots.findIndex(s => s && s.h === h.id), own = S.heroes.has(h.id), link = longer(h.id);
       return '<li class="hero-card card-item cls-' + (h.s === 'U' && h.m ? 'M' : h.s) + (own ? ' owned' : '') + (k >= 0 ? ' chosen' : '') + '"><button type="button" data-pick="' + h.id + '" aria-pressed="' + (k >= 0) + '">'
         + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" loading="lazy" decoding="async"><span class="signs">' + G.element(h) + G.role(h) + '</span>'
         + (k >= 0 ? '<span class="place">' + placeName(k) + '</span>' : link ? '<span class="place chains">' + G.icon(G.ICON.link, 14) + 'Chains</span>' : '')
-        + '<span class="cap">' + G.stars(h) + '<b>' + esc(G.nameOf(h.id)) + '</b>' + (G.titleOf(h.id) ? '<small>' + esc(G.titleOf(h.id)) + '</small>' : '') + (own ? '<span class="sr-only">, owned</span>' : '') + '</span></button></li>';
-    }).join('') + '</ul>' : '<p class="nothing">No hero matches. Try a shorter word or clear the filters.</p>';
+        + '<span class="cap">' + G.stars(h) + G.buffMark(h, f.buff) + '<b>' + esc(G.listName(h.id)) + '</b>' + (G.listTitle(h.id) ? '<small>' + esc(G.listTitle(h.id)) + '</small>' : '') + (own ? '<span class="sr-only">, owned</span>' : '') + '</span></button></li>';
+    }).join('') + veiled.map(Spoiler.heroCard).join('') + '</ul>' : '<p class="nothing">No hero matches. Try a shorter word or clear the filters.</p>';
+    Spoiler.freshen($('pkList'));
   }
 
   function weaponList(s) {
-    const f = armPick.state, own = G.heroes.get(s.h).w, many = G.typesOf(s.h).length > 1, plain = !f.q && !f.kind && !f.causes;
+    const f = armPick.state, own = G.heroes.get(s.h).w, many = G.typesOf(s.h).length > 1, plain = armPick.blank();
     const hit = w => {
       const W = G.weapons[w], x = !!G.owners[w];
       if (!G.canEquip(s.h, w)) return false;
-      if (f.causes && (!W.s || W.s[0] !== f.causes)) return false;
-      if (f.kind === 'x' && !x || f.kind === 'yes' && !S.weapons.has(w) || f.kind === 'o' && x || G.types[f.kind] && G.typeOf(w) !== f.kind) return false;
+      if (!G.any(f.causes, v => !!W.s && W.s[0] === v) || !G.any(f.type, v => v === G.typeOf(w)) || !G.any(f.kind, v => v === (!x ? 'o' : S.weapons.has(w) ? 'yes' : 'no'))) return false;
       return !f.q || (x ? G.owners[w].some(id => G.finds(id, f.q)) : f.q.toLowerCase().split(/\s+/).every(t => W.n.toLowerCase().includes(t)));
     };
     const row = w => {
       const W = G.weapons[w], x = G.owners[w];
       return '<li><button type="button" class="pick' + (x && !S.weapons.has(w) ? ' missing' : '') + '" data-pick="' + w + '" aria-pressed="' + (s.w === w) + '">' + G.weaponPic(w, { myth: S.myth, worn: s.w === w }) + '<span class="what"><b>' + esc(G.weaponName(w)) + '</b>'
-        + (x ? '<small>' + esc(x.map(G.nameOf).join(' / ')) + (many ? ', ' + G.types[G.typeOf(w)].toLowerCase() : '') + '</small>' : '') + (W.s && W.s[0] ? G.state(W.s[0]) : '') + (x && S.weapons.has(w) ? '<small class="have">Owned</small>' : '') + '</span></button></li>';
+        + (x ? '<small>' + esc(x.map(G.listName).join(' / ')) + (many ? ', ' + G.types[G.typeOf(w)].toLowerCase() : '') + '</small>' : '') + (W.s && W.s[0] ? G.state(W.s[0]) : '') + (x && S.weapons.has(w) ? '<small class="have">Owned</small>' : '') + '</span></button></li>';
     };
     const group = (title, items) => items.length ? '<h3>' + title + '</h3><ul class="pick-grid">' + items.map(row).join('') + '</ul>' : '';
-    const byWord = (a, b) => G.weaponName(a).localeCompare(G.weaponName(b)), all = Object.keys(G.weapons).filter(w => hit(w) && !(plain && own.includes(w))).sort(byWord);
+    const byWord = (a, b) => G.weaponName(a).localeCompare(G.weaponName(b)), all = Object.keys(G.weapons).filter(w => hit(w) && !(plain && own.includes(w)) && !Spoiler.coveredWeapon(w)).sort(byWord);   // a covered weapon among those that fit would tell its type
+    armPick.found(G.plural(all.length + (plain ? own.length : 0), 'weapon'));
     let out = plain ? group('Made for ' + esc(G.nameOf(s.h)), own) + '<ul class="pick-grid"><li><button type="button" class="pick" data-pick="" aria-pressed="' + !s.w + '"><span class="gear none"></span><span class="what"><b>No weapon</b></span></button></li></ul>' : '';
     out += group(plain ? "Other heroes' exclusive weapons" : 'Exclusive weapons', all.filter(w => G.owners[w]));
     Object.entries(G.types).forEach(([t, n]) => { out += group(n, all.filter(w => G.weapons[w].t === t)); });
@@ -273,6 +285,10 @@
 
   const visible = () => document.body.dataset.tool === 'party';
   window.addEventListener('toolchange', () => { if (visible()) draw(); });
-  window.addEventListener('gtchange', e => { if (visible() && e.detail !== 'slots') draw(); });   // "slots" are the changes made here
+  window.addEventListener('gtchange', e => {
+    if (e.detail === 'spoiler') {        // a covered hero is in no party, only among those to choose from
+      if (dlg.open) { const y = $('pkList').scrollTop; drawPicker(); $('pkList').scrollTop = y; }
+    } else if (visible() && e.detail !== 'slots') draw();   // "slots" are the changes made here
+  });
   if (visible()) draw();
 })();

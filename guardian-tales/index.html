@@ -58,25 +58,28 @@
       <button class="btn small" type="button" data-act="load">Load a backup file</button>
     </div>
     <div id="heroFilters"></div>
-    <div class="list-head">
-      <p id="heroCount" role="status"></p>
-      <label class="switch" title="Show heroes that have a myth form with their myth picture, and the weapons in your parties too"><input type="checkbox" id="mythArt"><span>Myth forms</span></label>
-      <div class="menu-wrap">
-        <button class="btn small" type="button" data-menu="collectionMenu" aria-expanded="false" aria-controls="collectionMenu">Collection
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>
-        </button>
-        <div class="menu" id="collectionMenu" hidden>
-          <button type="button" data-act="own-all">Mark the heroes shown and their weapons as owned</button>
-          <button type="button" data-act="own-none">Mark the heroes shown and their weapons as not owned</button>
-          <hr>
-          <button type="button" data-act="save">Save a backup file</button>
-          <button type="button" data-act="load">Load a backup file</button>
-          <p>Your collection and parties are kept in this browser only. A backup file moves them to another one.</p>
+    <div class="found">
+      <div class="list-head">
+        <p id="heroCount" role="status"></p>
+        <div class="f-strip" id="heroStrip" role="group" aria-label="Filters that are on"></div>
+        <label class="switch" title="Show heroes that have a myth form with their myth picture, and the weapons in your parties too"><input type="checkbox" id="mythArt"><span>Myth forms</span></label>
+        <div class="menu-wrap">
+          <button class="btn small" type="button" data-menu="collectionMenu" aria-expanded="false" aria-controls="collectionMenu">Collection
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>
+          </button>
+          <div class="menu" id="collectionMenu" hidden>
+            <button type="button" data-act="own-all">Mark the heroes shown and their weapons as owned</button>
+            <button type="button" data-act="own-none">Mark the heroes shown and their weapons as not owned</button>
+            <hr>
+            <button type="button" data-act="save">Save a backup file</button>
+            <button type="button" data-act="load">Load a backup file</button>
+            <p>Your collection and parties are kept in this browser only. A backup file moves them to another one.</p>
+          </div>
         </div>
       </div>
+      <ul class="hero-grid" id="heroGrid"></ul>
+      <p class="nothing" id="heroNone" hidden>No hero matches. Try a shorter word or clear the filters.</p>
     </div>
-    <ul class="hero-grid" id="heroGrid"></ul>
-    <p class="nothing" id="heroNone" hidden>No hero matches. Try a shorter word or clear the filters.</p>
   </section>
 
   <!-- Exclusive weapons -->
@@ -89,12 +92,15 @@
       <div class="meter" id="weaponMeter"></div>
     </div>
     <div id="weaponFilters"></div>
-    <div class="list-head">
-      <p id="weaponCount" role="status"></p>
-      <ul class="grades" aria-label="Tile colours"><li class="g-epic">Epic</li><li class="g-legendary">Legendary</li><li class="g-myth">Myth form</li></ul>
+    <div class="found">
+      <div class="list-head">
+        <p id="weaponCount" role="status"></p>
+        <div class="f-strip" id="weaponStrip" role="group" aria-label="Filters that are on"></div>
+        <ul class="grades" aria-label="Tile colours"><li class="g-epic">Epic</li><li class="g-legendary">Legendary</li><li class="g-myth">Myth form</li></ul>
+      </div>
+      <ul class="weapon-grid" id="weaponGrid"></ul>
+      <p class="nothing" id="weaponNone" hidden>No weapon matches. Try a shorter word or clear the filters.</p>
     </div>
-    <ul class="weapon-grid" id="weaponGrid"></ul>
-    <p class="nothing" id="weaponNone" hidden>No weapon matches. Try a shorter word or clear the filters.</p>
   </section>
 
   <!-- Parties -->
@@ -132,6 +138,22 @@
   <p class="sr-only" role="status" id="pkLive"></p>
 </dialog>
 
+<!-- Before a spoiler is shown -->
+<dialog id="ask" class="ask" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="ask-top">
+    <span class="ask-pic"><canvas class="mosaic" width="1" height="1" aria-hidden="true"></canvas></span>
+    <div>
+      <h2 id="askTitle">Show this spoiler?</h2>
+      <p id="askText"></p>
+    </div>
+  </div>
+  <dl class="ask-left" id="askLeft" role="timer" aria-label="Time left"><div><dt>Days</dt><dd></dd></div><div><dt>Hours</dt><dd></dd></div><div><dt>Minutes</dt><dd></dd></div><div><dt>Seconds</dt><dd></dd></div></dl>
+  <div class="ask-row">
+    <button class="btn" type="button" data-answer="no" autofocus>Keep it hidden</button>
+    <button class="btn primary" type="button" data-answer="yes">Show it now</button>
+  </div>
+</dialog>
+
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -140,6 +162,8 @@
 <script src="js/chain-engine.js"></script>
 <script src="js/portrait-engine.js"></script>
 <script src="js/store.js"></script>
+<script src="js/spoiler.js"></script>
+<script src="js/texts.js"></script>
 <script src="js/collection.js"></script>
 <script src="js/detail.js"></script>
 <script src="js/party.js"></script>
