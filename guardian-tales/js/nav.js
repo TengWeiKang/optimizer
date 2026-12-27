@@ -4,6 +4,11 @@
    Switches between the tools of this category
    ===================================================================== */
 (function () {
+  // An old link or bookmark may still end in index.html: show the address of the folder instead.
+  if (location.protocol !== 'file:' && /\/index\.html$/.test(location.pathname)) {
+    history.replaceState(history.state, '', './' + location.search + location.hash);
+  }
+
   const tabs = Array.from(document.querySelectorAll('.tab[data-tool]'));
   const sections = Array.from(document.querySelectorAll('.tool[data-tool]'));
 

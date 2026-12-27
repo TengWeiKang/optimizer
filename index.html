@@ -98,10 +98,10 @@
   </div>
   <p class="lede">Pick your game to open its tools.</p>
 
-  <!-- To add a category: create its folder (its own index.html, css/, js/ and images/) and add a link here. -->
+  <!-- To add a category: create its folder (its own index.html, css/, js/ and images/) and add a link to the folder here. -->
   <ul class="categories">
     <li>
-      <a class="category" href="mini-game/index.html" aria-labelledby="cat-mini" aria-describedby="cat-mini-tools">
+      <a class="category" href="mini-game/" aria-labelledby="cat-mini" aria-describedby="cat-mini-tools">
         <span class="icon"><img src="mini-game/images/icon.svg" width="36" height="36" alt=""></span>
         <h2 id="cat-mini">Mini Game</h2>
         <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
@@ -109,7 +109,7 @@
       </a>
     </li>
     <li>
-      <a class="category" href="tower-of-saviors/index.html" aria-labelledby="cat-tos" aria-describedby="cat-tos-tools">
+      <a class="category" href="tower-of-saviors/" aria-labelledby="cat-tos" aria-describedby="cat-tos-tools">
         <span class="icon"><img src="tower-of-saviors/images/icon.svg" width="36" height="36" alt=""></span>
         <h2 id="cat-tos">Tower of Saviors</h2>
         <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
@@ -117,7 +117,7 @@
       </a>
     </li>
     <li>
-      <a class="category" href="guardian-tales/index.html" aria-labelledby="cat-gt" aria-describedby="cat-gt-tools">
+      <a class="category" href="guardian-tales/" aria-labelledby="cat-gt" aria-describedby="cat-gt-tools">
         <span class="icon"><img src="guardian-tales/images/icon.png" width="40" height="40" alt=""></span>
         <h2 id="cat-gt">Guardian Tales</h2>
         <svg class="go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
@@ -131,6 +131,11 @@
 
 <script>
 'use strict';
+
+// Addresses name the folder, without index.html. Opened straight from a disk there is no server to find
+// the page in a folder, so the links name the file there.
+if (location.protocol === 'file:') document.querySelectorAll('a.category').forEach(a => { a.href += 'index.html'; });
+else if (/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', './' + location.search + location.hash);
 
 // A category must not lead back here. Its pages have no link to this one, and opening it replaces this
 // page in the tab's history, so the browser's Back button does not return here either.

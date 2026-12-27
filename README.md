@@ -77,7 +77,8 @@ guardian-tales/         Guardian Tales
 - Marina's portrait is `admiral_default.js`, not `admiral.js`, because ad blockers block that name (`FILE` in `detail.js`). If a portrait stands still only on the live site, look for `ERR_BLOCKED_BY_CLIENT` in the browser console.
 - A category does not lead back to the first page. Its pages have no link to it, and the first page opens a category with `location.replace`, so the browser's Back button skips it too.
 - To add a tool to a category, add a tab button and a `<section class="tool">` with the same `data-tool` id to its `index.html`, plus its own files in `css/` and `js/`.
-- To add a category, create its folder and add a link to the first page.
+- To add a category, create its folder and add a link to the folder (`name/`, without `index.html`) to the first page.
+- Addresses on the site do not show `index.html`. The links name the folder, and a page opened by an old address that ends in `index.html` shortens it (`nav.js`, and the script of the first page). Opened from a disk, where no server finds the page in a folder, the first page adds `index.html` to its links.
 - Every HTML file must have the `noindex` tag described under [Search engines](#search-engines).
 
 ## Run locally
