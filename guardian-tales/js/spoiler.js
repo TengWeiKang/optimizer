@@ -27,8 +27,8 @@
   const early = id => Date.now() < ends[id];
   // Who owns the hero or has them in a party knows them already, for example after loading a backup file.
   function inUse(id) {
-    const own = G.heroes.get(id).w;
-    return S.heroes.has(id) || own.some(w => S.weapons.has(w)) || S.parties.some(p => p.slots.some(s => s && (s.h === id || own.includes(s.w))));
+    const own = G.heroes.get(id).w, test = s => !!s && (s.h === id || own.includes(s.w));
+    return S.heroes.has(id) || own.some(w => S.weapons.has(w)) || S.parties.some(p => p.slots.some(test)) || G.raid.holds(test);
   }
   const covered = id => early(id) && !shown.has(id) && !inUse(id);
   const covers = () => Object.keys(ends).filter(covered);

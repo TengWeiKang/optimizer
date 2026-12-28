@@ -4,7 +4,7 @@
    Shared by the tools of this category: the saved collection, and the small pieces every list is built from.
 
    What is saved (localStorage "gt-party-builder") has the same form as in the old party builder page, so a backup
-   file from either one opens in the other.
+   file from either one opens in the other. The raid parties are saved in the same place, but they have a file of their own: raid-store.js.
    ===================================================================== */
 window.GT = (function () {
   const DATA = window.GT_DATA, KEY = 'gt-party-builder', PLACES = 4, MAX_NAME = 60;
@@ -83,15 +83,22 @@ window.GT = (function () {
     if (o.names && typeof o.names === 'object') S.extra.names = o.names;
   }
 
+  // The raid part of what is saved, just as it is. pack() and unpack() leave it out, so a backup file of the collection never has it or changes it.
+  let raid = {};
+  const raidSaved = () => raid;
+  const saveRaid = o => { raid = o; save(); };
+
   function save() {
     let ok = true;
-    try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) { ok = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...pack(), ...raid })); } catch (e) { ok = false; }
     $('noSave').hidden = ok;
   }
   function restore() {
     let o = null;
     try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* start empty */ }
     unpack(o);
+    raid = {};
+    ['raids', 'raid', 'spot', 'season'].forEach(k => { if (o && has(o, k)) raid[k] = o[k]; });
   }
 
   // The tools draw themselves again on "gtchange". from: the tool that made the change, if it already drew it, or what changed.
@@ -171,6 +178,11 @@ window.GT = (function () {
   const ICON = {
     tick: 'm4.5 10.5 3.7 3.7 7.5-8', close: 'm5 5 10 10M15 5 5 15', plus: 'M10 4v12M4 10h12', left: 'M12.5 4.5 7 10l5.5 5.5', right: 'm7.5 4.5 5.5 5.5-5.5 5.5',
     search: 'M9 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 13l4 4', filter: 'M3 5.5h14M5.5 10h9M8 14.5h4', down: 'm4 7 6 6 6-6',
+    swap: 'M4 7h11l-3-3M16 13H5l3 3', copy: 'M7.5 7.5h8.5V16H7.5zM4 12.5V4h8.5', bin: 'M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10', link: 'M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9',
+    wipe: 'M7 16.7h10M4.2 11.7l6.6-7.5 5.9 5-5.9 7.5H7.5z', crown: 'M3 15h14l-1-8.5-3.5 3.5L10 4.5 7.5 10 4 6.5z', lock: 'M5 9.5h10v7H5zM7 9.5V6.5a3 3 0 0 1 6 0v3',
+    sword: 'm16.7 3.3-.8 4.2-7.5 7.5-2.5-2.5 7.5-7.5zM4.2 10.8l5 5M3.3 16.7l2.5-2.5', ring: 'M10 7.5a5 5 0 1 0 .01 0M7.5 2.5h5L14.2 5 10 7.5 5.8 5z', card: 'M4 6.5h8.5v11H4zM7.5 3.5H16v11',
+    shield: 'm10 2.5 6 2.5v5c0 3.7-2.5 6.3-6 7.5-3.5-1.2-6-3.8-6-7.5V5z', cup: 'M6 2.5h8v4a4 4 0 0 1-8 0zM10 10.5V17M6.5 17h7', gem: 'm10 2.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4L2.5 10l5.4-2.1z',
+    bag: 'M4.5 7h11l-.8 10.5H5.3zM7.5 7V5a2.5 2.5 0 0 1 5 0v2', save: 'M10 3v9.5M6 9l4 4 4-4M4 17h12', share: 'M10 12.5V3M6.5 6 10 2.5 13.5 6M6 9.5H4v8h12v-8h-2',
     play: 'M7 4.5v11l8.5-5.5z', pause: 'M7 5v10M13 5v10', grow: 'M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11.5 8.5M3.5 16.5l5-5', shrink: 'M16.5 8H12V3.5M3.5 12H8v4.5M12 8l5-5M8 12l-5 5',
   };
 
@@ -402,7 +414,7 @@ window.GT = (function () {
     $: $, esc: esc, S: S, PLACES: PLACES, MAX_NAME: MAX_NAME, ELEMENT: ELEMENT, ROLE: ROLE, STATE: STATE, CLASS: CLASS, types: DATA.types,
     heroes: heroes, roster: roster, pairs: pairs, home: home, as: as, setLook: setLook, weapons: weapons, owners: owners, KEY: KEY,
     typeOf: typeOf, canEquip: canEquip, typesOf: typesOf, gearWords: gearWords,
-    pack: pack, unpack: unpack, changed: changed, blankParty: blankParty,
+    pack: pack, unpack: unpack, changed: changed, raidSaved: raidSaved, saveRaid: saveRaid, blankParty: blankParty,
     ownName: ownName, nameOf: nameOf, titleOf: titleOf, fullName: fullName, listName: listName, listTitle: listTitle, listFull: listFull, lookName: lookName, mergedNote: mergedNote, byName: byName, weaponName: weaponName, partyName: partyName, plural: plural, finds: finds,
     artOf: artOf, pic: pic, face: face, weaponPic: weaponPic, weaponStats: weaponStats, drawnShare: drawnShare, element: element, role: role, state: state, stars: stars, mark: mark, icon: icon, ICON: ICON, tick: tick,
     filters: filters, any: any, STATES: STATES, elementGroup: elementGroup, heroGroups: heroGroups, fits: fits, buffMark: buffMark, toast: toast, hideToast: hideToast, closeMenus: closeMenus

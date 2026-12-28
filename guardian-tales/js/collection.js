@@ -164,11 +164,12 @@
     try { o = JSON.parse(await file.text()); } catch (err) { /* not a backup: said below */ }
     e.target.value = '';
     if (!file) return;
+    if (o && o.app === G.raid.FILE) return G.toast('That is a raid file. Load it on the Raid tab instead. Nothing was changed.');
     if (!o || o.app !== G.KEY) return G.toast("That isn't a backup file from this page. Nothing was changed.");
     const before = G.pack();
     G.unpack(o);
     G.changed();
-    G.toast('Backup loaded: ' + G.plural(S.heroes.size, 'hero', 'heroes') + ', ' + G.plural(S.weapons.size, 'weapon') + ' and ' + G.plural(S.parties.length, 'party', 'parties') + '. ' + G.mergedNote(), before);
+    G.toast('Backup loaded: ' + G.plural(S.heroes.size, 'hero', 'heroes') + ', ' + G.plural(S.weapons.size, 'weapon') + ' and ' + G.plural(S.parties.length, 'party', 'parties') + '. ' + (Array.isArray(o.raids) && o.raids.length ? 'Its raid parties were left out: load the same file on the Raid tab for those. ' : '') + G.mergedNote(), before);
   });
   const ACTS = { 'own-all': () => ownAll(true), 'own-none': () => ownAll(false), save: saveBackup, load: () => $('backupFile').click() };
   document.addEventListener('click', e => {

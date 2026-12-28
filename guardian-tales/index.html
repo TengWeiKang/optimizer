@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Keep this page out of every search engine: don't index it, follow its links, cache it, show snippets or index its images. -->
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-<meta name="description" content="Guardian Tales tools: your hero and exclusive weapon collection, hero details and a party builder.">
+<meta name="description" content="Guardian Tales tools: your hero and exclusive weapon collection, hero details, a party builder and raid seasons.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171d35" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="192x192" href="images/icon.png">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/signs.css">
 <link rel="stylesheet" href="css/guardian.css">
+<link rel="stylesheet" href="css/raid.css">
 </head>
 <body>
 
@@ -38,11 +39,15 @@
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.6" cy="5.2" r="2.5"/><path d="M1.2 13.4c0-2.6 1.9-4.4 4.4-4.4s4.4 1.8 4.4 4.4"/><path d="M10.6 2.9a2.4 2.4 0 0 1 0 4.6M12 9.4c1.7.7 2.8 2.1 2.8 4"/></svg>
       Parties
     </button>
+    <button class="tab" role="tab" aria-selected="false" data-tool="raid">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 2.2 9.6 9.6M13.8 2.2 6.4 9.6M2.2 2.2v2.4M2.2 2.2h2.4M13.8 2.2v2.4M13.8 2.2h-2.4M8.2 11.4l3-3M4.8 8.4l3 3M10.3 10.3l3 3M5.7 10.3l-3 3"/></svg>
+      Raid
+    </button>
   </nav>
 </header>
 
 <main id="main" tabindex="-1">
-  <p id="noSave" class="notice bad" role="alert" hidden>This browser isn't letting the page save. Use Collection, then Save a backup file, before you close it.</p>
+  <p id="noSave" class="notice bad" role="alert" hidden>This browser isn't letting the page save. Before you close it, save your files: Collection on the Heroes tab, and Raid file on the Raid tab.</p>
 
   <!-- Heroes -->
   <section class="tool" data-tool="heroes" role="tabpanel">
@@ -73,7 +78,7 @@
             <hr>
             <button type="button" data-act="save">Save a backup file</button>
             <button type="button" data-act="load">Load a backup file</button>
-            <p>Your collection and parties are kept in this browser only. A backup file moves them to another one.</p>
+            <p>Your collection and parties are kept in this browser only. A backup file moves them to another one. Raid parties have a file of their own, on the Raid tab.</p>
           </div>
         </div>
       </div>
@@ -118,12 +123,47 @@
       <ol id="chainHelp"></ol>
     </details>
   </section>
+
+  <!-- Raid seasons -->
+  <section class="tool" data-tool="raid" role="tabpanel" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Raid season</h1>
+        <p class="lede">Plan your parties against the four bosses, with everything the heroes wear, and share the plan as one image.</p>
+      </div>
+    </div>
+    <div class="raid" id="raidBoard">
+      <div class="r-stage">
+        <div class="r-scene" id="raidScene"></div>
+        <div class="r-bar">
+          <label><span class="sr-only">Season</span><select id="raidSeason"></select></label>
+          <button class="btn" type="button" id="raidShare" aria-haspopup="dialog" aria-label="Summary image">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14v12H3zM3 13.5l4.5-4.5 3.5 3.5 2.5-2.5 3.5 3.5M13 7.5h.01"/></svg>
+            <span><span class="long">Summary </span>image</span>
+          </button>
+          <div class="menu-wrap">
+            <button class="btn" type="button" data-menu="raidMenu" aria-expanded="false" aria-controls="raidMenu">Raid file
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>
+            </button>
+            <div class="menu" id="raidMenu" hidden>
+              <button type="button" data-raid="save">Save a raid file<small>All seasons with something planned</small></button>
+              <button type="button" data-raid="load">Load a raid file<small>Replaces only the seasons that are in it</small></button>
+              <p>Raid parties are kept in this browser only. Their file is separate from the backup of your collection: loading one never changes the other.</p>
+            </div>
+          </div>
+        </div>
+        <div class="r-bosses" id="raidBosses" role="group"></div>
+      </div>
+      <div id="raidView"></div>
+      <div class="r-pop" id="raidPop" popover role="menu"></div>
+    </div>
+  </section>
 </main>
 
 <!-- One hero -->
 <dialog id="detail" class="detail" aria-labelledby="dName"></dialog>
 
-<!-- Choosing a hero or a weapon for a party -->
+<!-- Choosing a hero, a weapon or something else to wear for a party -->
 <dialog id="picker" class="picker" aria-labelledby="pkTitle">
   <div class="pk-head">
     <h2 id="pkTitle"></h2>
@@ -136,6 +176,29 @@
   </div>
   <div class="pk-list" id="pkList" tabindex="-1"></div>
   <p class="sr-only" role="status" id="pkLive"></p>
+</dialog>
+
+<!-- The raid season as one image -->
+<dialog id="shot" class="shot" aria-labelledby="shotTitle">
+  <div class="shot-head">
+    <h2 id="shotTitle"></h2>
+    <button class="icon-btn" type="button" id="shotClose" aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg>
+    </button>
+  </div>
+  <div class="shot-body">
+    <div class="shot-side">
+      <fieldset id="shotWhich"><legend>What it shows</legend></fieldset>
+      <label class="shot-note"><span>Text at the bottom</span><textarea id="shotNote" rows="3" placeholder="Optional, such as a message to your guild"></textarea></label>
+      <div class="shot-go">
+        <button class="btn primary" type="button" id="shotSave"></button>
+        <button class="btn" type="button" id="shotCopy"></button>
+        <button class="btn" type="button" id="shotSend"></button>
+        <p class="shot-say" id="shotSay" role="status"></p>
+      </div>
+    </div>
+    <figure class="shot-view" id="shotView"><p class="shot-wait" id="shotWait"><span class="spin"></span>Drawing the image</p><img id="shotImage" alt="" hidden></figure>
+  </div>
 </dialog>
 
 <!-- Before a spoiler is shown -->
@@ -155,17 +218,23 @@
 </dialog>
 
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
+<input type="file" id="raidFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="js/nav.js"></script>
 <script src="js/data.js"></script>
+<script src="js/raid-data.js"></script>
 <script src="js/chain-engine.js"></script>
 <script src="js/portrait-engine.js"></script>
 <script src="js/store.js"></script>
+<script src="js/raid-store.js"></script>
 <script src="js/spoiler.js"></script>
 <script src="js/texts.js"></script>
 <script src="js/collection.js"></script>
 <script src="js/detail.js"></script>
+<script src="js/team.js"></script>
 <script src="js/party.js"></script>
+<script src="js/raid.js"></script>
+<script src="js/raid-image.js"></script>
 </body>
 </html>

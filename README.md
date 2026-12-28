@@ -37,6 +37,14 @@ Four heroes and their weapons per party, as many parties as you like. The page w
 - The collection and parties are saved in the browser (`localStorage`, key `gt-party-builder`). **Collection → Save a backup file** moves them to another browser.
 - Backup files from the old `party_builder.html` page load here too, and the other way round.
 
+### Raid
+The four bosses of a raid season with their element and fever day, and up to 12 parties against each. Every hero has a weapon, an accessory, a card stat and, if they can carry one, a shield; the whole party has a relic, the relic's basic option and a merch. The page shows the chain skills and party buffs, what is still missing from your collection, and which heroes also stand against another boss.
+
+- **Summary image** draws the plan as one picture to share: all parties, the open party of each boss or only one boss, with your own text at the bottom. It is saved as a PNG, or as a JPEG if a PNG would be too large for many chats.
+- **Raid file** saves and loads the raid seasons only. It is separate from the backup of the collection: loading one never changes the other. A raid file replaces only the seasons that are in it. A backup from the old page can be loaded in both places, and each takes its own part.
+- To add a season, put it first in `seasons` in `guardian-tales/js/raid-data.js`: its number, its scene, and each boss with the element and the fever day. A new boss needs an entry in `boss` and a picture in `images/raid/boss/`.
+- When the site is opened from a folder, the browser doesn't let a page save an image made from picture files, so the summary image takes its pictures from `guardian-tales/images/disk.js` (5 MB). The live site never loads that file. After adding or changing a hero, a weapon or anything in `images/raid/`, run `python disk.py` in `guardian-tales/images/` to make it again (it needs Pillow).
+
 ### Spoilers
 A new hero and their exclusive weapon can be covered until they are out. The lists then show a mosaic with a countdown, and it goes away by itself at the set time, also on a page that is already open. Clicking the mosaic asks first and then shows both right away; the browser remembers that, and **Hide it again** in the hero's details takes it back.
 
@@ -62,13 +70,17 @@ tower-of-saviors/       Tower of Saviors
   images/
 guardian-tales/         Guardian Tales
   index.html
-  css/                  base.css, signs.css (the game's element, role and star signs), guardian.css
+  css/                  base.css, signs.css (the game's element, role and star signs), guardian.css, raid.css
   js/                   nav.js, data.js (all heroes and weapons), store.js (saved collection and shared pieces),
                         spoiler.js (heroes covered until a set time), texts.js (skill texts with their changes marked),
                         collection.js (Heroes, Weapons), detail.js (one hero), party.js (Parties),
+                        team.js (what Parties and Raid share: choosing, chains, buffs), raid.js (Raid),
+                        raid-data.js (seasons, bosses and equipment), raid-store.js (saved plan and raid file),
+                        raid-image.js (summary image),
                         chain-engine.js (chain skills), portrait-engine.js (moving portraits)
   images/               art/ (whole portraits), card/ (cut around the face), face/ (the hero icons), char/ (the characters
-                        seen in the game, 64 x 64 pixels with the feet at the bottom), weapon/
+                        seen in the game, 64 x 64 pixels with the feet at the bottom), weapon/, raid/ (bosses, scenes and equipment),
+                        disk.js (the same pictures for the summary image, made by disk.py)
   portraits/            the moving portraits, one file each, loaded when a hero is opened
 ```
 
