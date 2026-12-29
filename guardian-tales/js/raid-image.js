@@ -130,12 +130,23 @@
     }
 
     /* ----- a party ----- */
-    const ART = 132, GAP = 11, STAGE = 306, ROOM = WIDE - PAD * 2 - STAGE - 34, CELL = (ROOM - GAP * 3) / 4, GEAR = (CELL - 12) / 3, HEAD = 40, TEAM = 24;
+    const ART = 132, GAP = 11, STAGE = 306, ROOM = WIDE - PAD * 2 - STAGE - 34, CELL = (ROOM - GAP * 3) / 4, GEAR = (CELL - 12) / 3, HEAD = 40, TEAM = 24, OPT = 27;
     const titled = b => b.teams.length > 1 || b.spot.teams.filter(R.used).length > 1;
     const headed = (b, t) => titled(b) || !!t.relic || !!t.merch;
-    const tall = (b, t) => (headed(b, t) ? HEAD + 10 : 0) + ART + 7 + GEAR;
+    const opted = t => t.slots.some(s => s && s.o);
+    const tall = (b, t) => (headed(b, t) ? HEAD + 10 : 0) + ART + 7 + GEAR + (opted(t) ? OPT + 6 : 0);
 
-    function person(x, y, s, i) {
+    // What a hero has as the option of the relic, in a line under the three tiles. The picture of the relic says what it belongs to.
+    function option(x, y, o, relic) {
+      if (!o) return empty(x, y, CELL, OPT, 7);
+      const c = mix(tone(o), '#ffffff', .5), at = x + (relic ? 36 : 10);
+      fill(x, y, CELL, OPT, 7, mix(tone(o), NIGHT, .7)); line(x, y, CELL, OPT, 6, mix(tone(o), NIGHT, .3), 1.2);
+      if (relic) fit(R.pic('relic', relic), x + 8, y + 3, 21, 21, { crisp: true });
+      tinted(symbol(o), c, at, y + 6, 15, 15);
+      text(R.OPTION[o], at + 21, y + 18.8, 14.5, INK, { font: SANS, w: CELL - at + x - 30 });
+    }
+    function person(x, y, s, i, t) {
+      if (opted(t)) option(x, y + ART + 7 + GEAR + 6, s && s.o, t.relic);
       if (!s) { empty(x, y, CELL, ART, 10); return [0, 1, 2].forEach(k => empty(x + k * (GEAR + 6), y + ART + 7, GEAR, GEAR, GEAR * .11)); }
       const h = G.heroes.get(s.h), color = look('ray-' + h.e).ray, foot = y + ART + 7;
       inside(() => shape(x, y, CELL, ART, 10), () => {
@@ -170,15 +181,13 @@
           const on = R.hasBuff(t), tx = at + HEAD + 10, w = first - HEAD - 24;
           item(at, y, HEAD, 'relic', t.relic);
           text(D.relic[t.relic].n, tx, y + 16, 17, INK, { w: w });
-          let q = tx;
-          if (t.opt) { const c = mix(tone(t.opt), '#ffffff', .5); tinted(symbol(t.opt), c, q, y + 22, 15, 15); q += 20 + text(R.OPTION[t.opt], q + 19, y + 35, 14.5, c, { font: SANS }) + 11; }
-          text((on ? 'Buff: ' : 'Full party: ') + R.buffWords(t.relic), q, y + 35, 14.5, on ? '#8fe0a5' : DIM, { font: SANS, bold: 600, w: tx + w - q });
+          text((on ? 'Buff: ' : 'Full party: ') + R.buffWords(t.relic), tx, y + 35, 14.5, on ? '#8fe0a5' : DIM, { font: SANS, bold: 600, w: w });
           at += first;
         }
         if (t.merch) { item(at, y, HEAD, 'merch', t.merch); text(D.merch[t.merch].n, at + HEAD + 10, y + 26, 17, INK, { w: end - at - HEAD - 10 }); }
         y += HEAD + 10;
       }
-      t.slots.forEach((s, i) => person(x + i * (CELL + GAP), y, s, i));
+      t.slots.forEach((s, i) => person(x + i * (CELL + GAP), y, s, i, t));
     }
 
     /* ----- a boss ----- */

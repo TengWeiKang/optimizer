@@ -78,14 +78,17 @@
 .unit .slot-tools { margin-top: auto; padding: 4px 12px 12px; } .unit .slot-tools > * { background: none; } .unit .slot-tools > :hover:not(:disabled) { background: var(--surface-2); }
 .unit.empty { border: 0; background: none; } .unit .slot-add { flex: 1; aspect-ratio: auto; min-height: 250px; border-radius: 14px; } .unit .plus { color: var(--glow); }
 
-.r-gear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 12px 8px; }
+/* The first row takes the room that is left, so that the relic option stands at the same height on every card. */
+.r-gear { flex: 1; display: grid; grid-template: 1fr / repeat(3, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 12px 8px; }
 .r-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; cursor: pointer; color: var(--text); background: none; border: 0; border-radius: 8px; text-align: center; font-size: 14px; line-height: 1.2; }
 .r-item > span:last-child { overflow-wrap: anywhere; } .r-item.todo > span:last-child { color: var(--muted); }
+.r-item:not(.wide) { align-self: start; }
 .r-item > .gear { width: 100%; height: auto; aspect-ratio: 1; transition: translate .15s, box-shadow .15s; }
 .raid .gear.none { background: none; border: 2px dashed var(--border-strong); }
-button.r-item:hover > .gear, .r-big:hover:not(:disabled) > .gear { translate: 0 -2px; box-shadow: 0 6px 16px -4px var(--bar, var(--ray, #7f8cbd)); } .r-item:hover > .gear.none { border-color: var(--glow); color: var(--text); }
+button.r-item:hover > .gear, .r-big:hover > .gear { translate: 0 -2px; box-shadow: 0 6px 16px -4px var(--bar, var(--ray, #7f8cbd)); } .r-item:hover > .gear.none { border-color: var(--glow); color: var(--text); }
 .r-item:focus-visible, .r-big:focus-visible, .raid .link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .r-item.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 5px; text-align: left; background: rgba(143, 155, 201, .09); } .r-item.wide > .gear { flex: none; width: 48px; }
+.r-item small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .r-item.off { cursor: default; color: var(--muted); } .r-item.off .gear { border-color: transparent; }
 .r-lock { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; color: #ffc9a8; background: #2a1a2c; border-bottom-right-radius: 7px; }
 /* A card with the sign of its stat, and the sign alone for the option of a relic. */
@@ -97,11 +100,10 @@ button.r-item:hover > .gear, .r-big:hover:not(:disabled) > .gear { translate: 0 
 .r-notes .link { min-height: 32px; text-align: left; }
 
 .r-shared h3, .raid .panel h2 { margin: 22px 0 10px; font: 700 19px/1.2 var(--display); } .raid .panel h2 { margin: 0; }
-.r-shared > div { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 14px; }
+.r-shared > div { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .r-big { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 10px 14px 10px 10px; cursor: pointer; text-align: left; line-height: 1.3; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; transition: border-color .15s; }
-.r-big:hover:not(:disabled) { border-color: var(--border-strong); } .r-big > .gear { width: 64px; height: 64px; transition: translate .15s, box-shadow .15s; }
+.r-big:hover { border-color: var(--border-strong); } .r-big > .gear { width: 64px; height: 64px; transition: translate .15s, box-shadow .15s; }
 .r-big small { display: block; font-size: 13px; color: var(--muted); } .r-big b { font: 700 18px/1.2 var(--display); overflow-wrap: anywhere; } .r-big.todo b { color: var(--muted); }
-.r-big:disabled { cursor: default; } .r-big:disabled .gear { opacity: .5; }
 .r-buff { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--muted); } .r-buff.on { color: var(--ok); font-weight: 600; }
 .raid .panel { background: var(--surface); }
 
@@ -145,7 +147,6 @@ button.r-item:hover > .gear, .r-big:hover:not(:disabled) > .gear { translate: 0 
 @media (max-width: 1100px) {
   .raid .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .unit .slot-hero { aspect-ratio: 3 / 2; }
   .r-gear { grid-template-columns: repeat(3, minmax(0, 104px)); justify-content: space-around; } .unit .slot-add { min-height: 200px; }
-  .r-shared > div { grid-template-columns: 1fr 1fr; } .r-shared > div > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
   .r-plate { flex-direction: column; justify-content: flex-start; align-self: stretch; gap: 3px; padding: 0 4px; text-align: center; background: none !important; color: #fff !important; text-shadow: 0 1px 3px #0b0e20, 0 0 6px #0b0e20; } .r-plate small { color: #dbe2f8 !important; }

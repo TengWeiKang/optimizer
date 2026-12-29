@@ -33,10 +33,10 @@
       + (some || x.teams.length > 1 ? '<div class="r-acts">' + (some && x.teams.length < R.MOST ? act('copy', 'copy', 'Duplicate') : '') + (some ? act('empty', 'wipe', 'Clear') : '') + (x.teams.length > 1 ? act('delete', 'bin', 'Delete') : '') + '</div>' : '') + '</div>';
   }
 
-  // One thing a hero wears: a tile with its name under it, or an empty one to fill.
+  // One thing a hero wears: a tile with its name under it, or an empty one to fill. wide: a row with the name beside it. told: says what it is as well.
   function item(o) {
     return '<button type="button" class="r-item' + (o.wide ? ' wide' : '') + (o.pic ? '' : ' todo') + '" data-do="' + o.kind + '" data-place="' + o.i + '"' + (o.menu ? ' aria-haspopup="menu"' : '') + ' aria-label="' + esc(o.word + ' of ' + o.who + ': ' + (o.pic ? o.name + (o.more || '') : 'none yet')) + '">'
-      + (o.pic || '<span class="gear none">' + G.icon(G.ICON[o.icon], 22) + '</span>') + '<span' + (o.tone ? ' class="' + o.tone + '"' : '') + '>' + esc(o.pic ? o.name : o.word) + '</span></button>';
+      + (o.pic || '<span class="gear none">' + G.icon(G.ICON[o.icon], 22) + '</span>') + '<span' + (o.tone ? ' class="' + o.tone + '"' : '') + '>' + (o.pic && o.told ? '<small>' + o.word + ' </small>' : '') + esc(o.pic ? o.name : o.word) + '</span></button>';
   }
   const rated = (o, id) => o[id].q ? ', ' + R.RARITY[o[id].q] : '';
 
@@ -49,7 +49,8 @@
       + item({ kind: 'accessory', i: i, who: name, word: 'Accessory', icon: 'ring', name: s.a && D.accessory[s.a].n, more: s.a && rated(D.accessory, s.a), pic: s.a && R.itemPic('accessory', s.a) })
       + item({ kind: 'card', i: i, who: name, word: 'Card stat', icon: 'card', menu: true, name: s.c && R.cardWords(s.c, s.h), pic: s.c && R.cardPic(s.c, h.e), tone: s.c && 'r-tone ' + (s.c === 'el' ? 'ray-' + h.e : 'stat-' + s.c) })
       + (!R.canShield(s.h) ? '' : R.shieldFits(s) ? item({ kind: 'shield', i: i, wide: true, who: name, word: 'Shield', icon: 'shield', name: s.d && D.shield[s.d].n, more: s.d && rated(D.shield, s.d), pic: s.d && R.itemPic('shield', s.d) })
-        : '<p class="r-item wide off"><span class="gear none">' + G.icon(G.ICON.shield, 22) + '</span><span>No shield with a ' + type + '</span></p>');
+        : '<p class="r-item wide off"><span class="gear none">' + G.icon(G.ICON.shield, 22) + '</span><span>No shield with a ' + type + '</span></p>')
+      + item({ kind: 'opt', i: i, wide: true, told: true, who: name, word: 'Relic option', icon: 'gem', menu: true, name: s.o && R.OPTION[s.o], pic: s.o && R.optionPic(s.o), tone: s.o && 'r-tone stat-' + s.o });
     const notes = (misfit(s) ? '<span class="badge err">Can\'t equip this ' + type + '</span>' : '') + (w && G.owners[w] && !theirs ? '<small>Weapon made for ' + esc(G.owners[w].map(G.listName).join(' / ')) + '</small>' : '')
       + (h.w.length && !theirs ? '<button type="button" class="link" data-do="theirs" data-place="' + i + '" aria-label="Use the exclusive weapon of ' + esc(name) + '">Use exclusive weapon</button>' : '');
     return '<li class="slot unit tint-' + h.e + ' ray-' + h.e + (tracking() && !own ? ' missing' : '') + '" data-place="' + i + '" style="--i:' + i + '" draggable="true"><div class="slot-art"><button type="button" class="slot-hero" data-do="hero" data-place="' + i + '" aria-label="' + placeName(i) + ': ' + esc(G.fullName(s.h)) + '. Choose another hero">'
@@ -62,14 +63,14 @@
       + '<div class="slot-tools">' + move(-1, 'left') + '<button type="button" class="btn small" data-do="details" data-place="' + i + '">Details</button>' + move(1, 'right') + '</div></li>';
   }
 
-  // In the game every hero wears a relic and merch of their own, but always the same ones: so here it's one choice for the party.
+  // In the game every hero wears a relic and merch of their own, but always the same ones: so here it's one choice for the party. Only the basic option
+  // of the relic differs from hero to hero.
   function sharedHtml(t) {
     const g = t.relic && D.relic[t.relic], on = R.hasBuff(t);
-    const big = (kind, icon, word, pic, name, more, menu, off) => '<button type="button" class="r-big' + (pic ? '' : ' todo') + '" data-do="' + kind + '" data-place="0"' + (menu ? ' aria-haspopup="menu"' : '') + (off ? ' disabled' : '') + '>' + (pic || '<span class="gear none">' + G.icon(G.ICON[icon], 24) + '</span>')
+    const big = (kind, icon, word, pic, name, more, menu) => '<button type="button" class="r-big' + (pic ? '' : ' todo') + '" data-do="' + kind + '" data-place="0"' + (menu ? ' aria-haspopup="menu"' : '') + '>' + (pic || '<span class="gear none">' + G.icon(G.ICON[icon], 24) + '</span>')
       + '<span><small>' + word + ' </small><b>' + esc(name) + '</b>' + more + '</span></button>';
     return '<section class="r-shared" aria-labelledby="raidShared"><h3 id="raidShared">Whole party</h3><div>'
       + big('relic', 'cup', 'Relic', g && R.itemPic('relic', t.relic), g ? g.n : 'Choose a relic', g ? '<span class="r-buff' + (on ? ' on' : '') + '">' + (on ? G.icon(G.ICON.tick, 14) + 'Party buff: ' : 'With four heroes: ') + R.buffWords(t.relic) + '</span>' : '', true)
-      + big('opt', 'gem', 'Basic option of the relic', t.opt && R.optionPic(t.opt), t.opt ? R.OPTION[t.opt] : t.relic ? 'Choose' : 'Choose a relic first', '', true, !t.relic)
       + big('merch', 'bag', 'Merch', t.merch && R.itemPic('merch', t.merch), t.merch ? D.merch[t.merch].n : 'Choose merch', '') + '</div></section>';
   }
 
@@ -112,13 +113,14 @@
     });
   }
 
-  // Card stat, relic and basic option have few choices: a small menu at the button they belong to.
+  // Card stat, relic and its option have few choices: a small menu at the button they belong to.
+  const OF = { card: 'c', opt: 'o' };    // where a hero's choice is kept
   let from = null;                       // { kind, i }: what the open menu is for
   function openPop(b) {
-    const kind = b.dataset.do, i = +b.dataset.place, t = R.team(), s = t.slots[i], e = kind === 'card' && G.heroes.get(s.h).e, now = kind === 'card' ? s.c : t[kind];
+    const kind = b.dataset.do, i = +b.dataset.place, t = R.team(), s = t.slots[i], e = kind === 'card' && G.heroes.get(s.h).e, now = kind === 'relic' ? t.relic : s[OF[kind]];
     const choice = (v, inner) => '<button type="button" role="menuitemradio" aria-checked="' + (v === now) + '" data-take="' + v + '">' + inner + '</button>';
     from = { kind: kind, i: i, y: window.scrollY };
-    pop.setAttribute('aria-label', { card: s && 'Card stat of ' + G.fullName(s.h), relic: 'Relic', opt: 'Basic option of the relic' }[kind]);
+    pop.setAttribute('aria-label', { card: s && 'Card stat of ' + G.fullName(s.h), relic: 'Relic', opt: s && 'Relic option of ' + G.fullName(s.h) }[kind]);
     pop.innerHTML = (kind === 'relic' ? '<div class="rows">' + Object.entries(D.relic).map(([v, o]) => choice(v, R.itemPic('relic', v) + '<span><b>' + o.n + '</b> <small>Party buff: ' + R.buffWords(v) + '</small></span>')).join('')
       : '<div class="cards">' + Object.keys(kind === 'card' ? R.CARD : R.OPTION).map(v => choice(v, kind === 'card' ? R.cardPic(v, e) + '<span>' + R.cardWords(v, s.h) + '</span>' : R.optionPic(v) + '<span>' + R.OPTION[v] + '</span>')).join('')) + '</div>'
       + (now ? '<button type="button" role="menuitem" class="clear" data-take="">Clear this choice</button>' : '');
@@ -132,8 +134,7 @@
     const b = e.target.closest('[data-take]');
     if (!b) return;
     const t = R.team(), v = b.dataset.take;
-    if (from.kind === 'card') t.slots[from.i].c = v; else t[from.kind] = v;
-    if (!t.relic) t.opt = '';
+    if (from.kind === 'relic') t.relic = v; else t.slots[from.i][OF[from.kind]] = v;
     pop.hidePopover();
     changed();
     focus(from.kind, from.i);

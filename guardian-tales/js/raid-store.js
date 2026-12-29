@@ -14,13 +14,14 @@
   const NEWEST = Math.max(...D.seasons.map(s => s.n));
 
   /* A season: { n, note, bg: its scene, spots: four bosses }. A boss: { b: which one, e: element, f: day of its fever, p: the party shown, teams }.
-     A team: { relic, opt: its basic option, merch, slots }, the same for all four heroes. A slot: { h: hero, w: weapon, a: accessory, d: shield, c: card stat }. */
+     A team: { relic, merch, slots }; relic and merch are the same for all four heroes. A slot: { h: hero, w: weapon, a: accessory, d: shield, c: card stat,
+     o: the basic option of their relic }. */
   const R = { seasons: [], open: 0, spot: 0 };
   const list = x => Array.isArray(x) ? x : [];
   const known = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? k : '';
   const within = (x, n) => Number.isInteger(x) && x >= 0 && x < n ? x : 0;
-  const blankSlot = (h, w) => ({ h: h, w: w || null, a: '', d: '', c: '' });
-  const blankTeam = () => ({ relic: '', opt: '', merch: '', slots: Array(G.PLACES).fill(null) });
+  const blankSlot = (h, w) => ({ h: h, w: w || null, a: '', d: '', c: '', o: '' });
+  const blankTeam = () => ({ relic: '', merch: '', slots: Array(G.PLACES).fill(null) });
   const blankSpot = (b, e, f) => ({ b: b || '', e: e || '', f: f ? String(f) : '', p: 0, teams: [blankTeam()] });
   const fromData = s => ({ n: s.n, note: '', bg: s.scene, spots: s.bosses.map(x => blankSpot(...x)) });
 
@@ -36,13 +37,13 @@
     t = t && typeof t === 'object' ? t : {};
     const seen = new Set(), out = blankTeam();
     out.relic = known(D.relic, t.relic) || known(D.relic, t.merch);
-    out.opt = out.relic && (known(OPTION, t.opt) || known(OPTION, t.sub));
+    const shared = known(OPTION, t.opt) || known(OPTION, t.sub);   // older saves have one option for the whole party: every hero gets it
     out.merch = known(D.merch, t.merch);
     out.slots = out.slots.map((_, i) => {
       const x = list(t.slots)[i], h = x && G.heroes.has(x.h) && G.home(x.h);
       if (!h || seen.has(h)) return null;
       seen.add(h);
-      return { h: h, w: known(G.weapons, x.w) || null, a: known(D.accessory, x.a), d: canShield(h) ? known(D.shield, x.d) : '', c: known(CARD, x.c) || known(G.ELEMENT, x.c) && 'el' };
+      return { h: h, w: known(G.weapons, x.w) || null, a: known(D.accessory, x.a), d: canShield(h) ? known(D.shield, x.d) : '', c: known(CARD, x.c) || known(G.ELEMENT, x.c) && 'el', o: 'o' in x ? known(OPTION, x.o) : shared };
     });
     ['n', 'dmg', 'fev', 'days'].forEach(k => { if (t[k] && typeof t[k] === 'string') out[k] = t[k].slice(0, 40); });   // only the old page knows these
     return out;

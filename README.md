@@ -38,7 +38,7 @@ Four heroes and their weapons per party, as many parties as you like. The page w
 - Backup files from the old `party_builder.html` page load here too, and the other way round.
 
 ### Raid
-The four bosses of a raid season with their element and fever day, and up to 12 parties against each. Every hero has a weapon, an accessory, a card stat and, if they can carry one, a shield; the whole party has a relic, the relic's basic option and a merch. The page shows the chain skills and party buffs, and what is still missing from your collection.
+The four bosses of a raid season with their element and fever day, and up to 12 parties against each. Every hero has a weapon, an accessory, a card stat, an option of the relic and, if they can carry one, a shield; the relic and the merch are the same for the whole party. The page shows the chain skills and party buffs, and what is still missing from your collection.
 
 - **Summary image** draws the plan as one picture to share: all parties, the open party of each boss or only one boss, with your own text at the bottom. It is saved as a PNG, or as a JPEG if a PNG would be too large for many chats.
 - **Raid file** saves and loads the raid seasons only. It is separate from the backup of the collection: loading one never changes the other. A raid file replaces only the seasons that are in it. A backup from the old page can be loaded in both places, and each takes its own part.
