@@ -40,12 +40,13 @@
   }
   const rated = (o, id) => o[id].q ? ', ' + R.RARITY[o[id].q] : '';
 
+  // A raid is planned with the best there is, so weapons always stand here in their highest form: with six stars, if they have a myth form.
   function slotHtml(s, i) {
     if (!s) return '<li class="slot unit empty" data-place="' + i + '" style="--i:' + i + '"><button type="button" class="slot-add" data-do="hero" data-place="' + i + '"><span class="plus">' + G.icon(G.ICON.plus, 26) + '</span><b>' + (i ? 'Add hero ' + (i + 1) : 'Choose the leader') + '</b>' + (i ? '' : '<small>Their weapon skill starts the chain</small>') + '</button></li>';
     const h = G.heroes.get(s.h), name = G.nameOf(s.h), w = s.w, own = S.heroes.has(s.h), theirs = !!w && h.w.includes(w), lack = tracking() && w && G.owners[w] && !S.weapons.has(w);
     const move = (dir, word) => '<button type="button" class="icon-btn" data-do="move" data-dir="' + dir + '" data-place="' + i + '" aria-label="Move ' + esc(name) + ' ' + word + '" title="Move ' + word + '"' + (i + dir < 0 || i + dir >= G.PLACES ? ' disabled' : '') + '>' + G.icon(G.ICON[dir < 0 ? 'left' : 'right'], 18) + '</button>';
     const lock = '<span class="r-lock" title="Not owned">' + G.icon(G.ICON.lock, 13) + '</span>', type = w && G.types[G.typeOf(w)].toLowerCase();
-    const gear = item({ kind: 'weapon', i: i, who: name, word: 'Weapon', icon: 'sword', name: w && G.weaponName(w), more: (lack ? ', not owned' : '') + (misfit(s) ? ", which they can't equip" : ''), pic: w && G.weaponPic(w, { myth: S.myth }).replace(/<\/span>$/, (lack ? lock : '') + '</span>') })
+    const gear = item({ kind: 'weapon', i: i, who: name, word: 'Weapon', icon: 'sword', name: w && G.weaponName(w), more: (lack ? ', not owned' : '') + (misfit(s) ? ", which they can't equip" : ''), pic: w && G.weaponPic(w, { myth: true }).replace(/<\/span>$/, (lack ? lock : '') + '</span>') })
       + item({ kind: 'accessory', i: i, who: name, word: 'Accessory', icon: 'ring', name: s.a && D.accessory[s.a].n, more: s.a && rated(D.accessory, s.a), pic: s.a && R.itemPic('accessory', s.a) })
       + item({ kind: 'card', i: i, who: name, word: 'Card stat', icon: 'card', menu: true, name: s.c && R.cardWords(s.c, s.h), pic: s.c && R.cardPic(s.c, h.e), tone: s.c && 'r-tone ' + (s.c === 'el' ? 'ray-' + h.e : 'stat-' + s.c) })
       + (!R.canShield(s.h) ? '' : R.shieldFits(s) ? item({ kind: 'shield', i: i, wide: true, who: name, word: 'Shield', icon: 'shield', name: s.d && D.shield[s.d].n, more: s.d && rated(D.shield, s.d), pic: s.d && R.itemPic('shield', s.d) })
@@ -84,7 +85,7 @@
     bosses.setAttribute('aria-label', 'Bosses of season ' + s.n);
     put(bosses, s.spots.map((y, i) => y.b ? bossHtml(y, i) : '').join(''));
     put(view, '<div class="r-head"><h2>' + R.hexa(x.e) + '<span><small>' + R.teamName(x.p) + ' against </small>' + esc(R.bossName(x)) + '</span></h2>' + (x.f ? '<span class="r-fever">Day ' + x.f + ' fever</span>' : '') + T.summary(t) + '</div>' + teamsHtml(x)
-      + '<ol class="slots">' + t.slots.map(slotHtml).join('') + '</ol>' + sharedHtml(t) + '<div class="party-more">' + T.chainHtml(t, 'raid') + T.bonusHtml(t, 'raid') + '</div>');
+      + '<ol class="slots">' + t.slots.map(slotHtml).join('') + '</ol>' + sharedHtml(t) + '<div class="party-more">' + T.chainHtml(t, 'raid', true) + T.bonusHtml(t, 'raid') + '</div>');
   }
   function changed(text, before) {
     R.save();
@@ -104,7 +105,7 @@
   }
 
   /* ---------- choosing ---------- */
-  const host = { slots: () => R.team().slots, changed: () => changed(), closed: focus, make: R.blankSlot };
+  const host = { slots: () => R.team().slots, changed: () => changed(), closed: focus, make: R.blankSlot, best: true };
   function choose(kind, i) {
     const t = R.team(), s = t.slots[i], one = kind !== 'merch', to = one ? s : t, key = { accessory: 'a', shield: 'd', merch: 'merch' }[kind], words = { accessory: ['Accessory', 'No accessory'], shield: ['Shield', 'No shield'], merch: ['Merch', 'No merch'] }[kind];
     T.pick(kind, i, host, {

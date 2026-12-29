@@ -31,7 +31,8 @@
   }
 
   // id: a word for the ids of the headings
-  function chainHtml(p, id) {
+  // best: with the weapon in its highest form, whatever the switch for myth forms says.
+  function chainHtml(p, id, best) {
     const r = check(p), here = p.slots.filter(Boolean).map(s => s.h), lead = p.slots[0];
     // Two different heroes can have the same name: those get their title as well.
     const call = id => esc(here.filter(x => G.nameOf(x) === G.nameOf(id)).length > 1 ? G.fullName(id) : G.nameOf(id));
@@ -52,7 +53,7 @@
     const badge = '<span class="badge ' + (all ? 'ok' : n ? 'warn' : 'err') + '">' + (all ? (n === 2 ? 'Both connect' : 'All ' + n + ' connect') : n + ' of ' + r.total + ' connect') + '</span>';
     const node = (pic, small, big, to) => '<li>' + pic + '<span class="who"><small>' + small + '</small><b>' + big + '</b></span><span class="to">' + G.state(to) + '</span></li>';
     const ifs = r.run.filter(x => x.unsure).map(x => x.unsure === 'from' ? call(x.id) + "'s chain skill starts from " + G.STATE[x.from] : call(x.id) + ' is ascended');
-    return panel(badge, '<ol class="chain">' + node(G.weaponPic(lead.w, { myth: S.myth }), call(lead.h) + "'s weapon skill", esc(skill[1] || 'Weapon skill'), r.start)
+    return panel(badge, '<ol class="chain">' + node(G.weaponPic(lead.w, { myth: best || S.myth }), call(lead.h) + "'s weapon skill", esc(skill[1] || 'Weapon skill'), r.start)
       + r.run.map(x => node(G.face(x.id), call(x.id), esc(x.name || 'Chain skill'), x.to)).join('') + '</ol>'
       + (ifs.length ? '<p class="small-note">This holds if ' + and(ifs, 'and') + '.</p>' : '')
       + (r.left.length ? '<p class="small-note">Left out: ' + r.left.map(x => call(x.id) + ' (starts from ' + x.needs.map(s => G.STATE[s]).join(' or ') + ')').join(', ') + '.</p>' : '') + without);
@@ -92,8 +93,8 @@
 
   /* ---------- choosing a hero or a weapon ---------- */
   // at.go: opened from an empty place, so it goes on to the next empty one until the party is full
-  // at.host, who opened it: slots() the four places, changed() after a choice, closed(kind, place) once the window is gone, and make(hero, weapon) a new
-  // entry for a place
+  // at.host, who opened it: slots() the four places, changed() after a choice, closed(kind, place) once the window is gone, make(hero, weapon) a new
+  // entry for a place, and best: true to show every weapon in its highest form
   let at = null;
   const heroHost = document.createElement('div'), armHost = document.createElement('div'), itemHost = document.createElement('div');
   $('pkFilters').append(heroHost, armHost, itemHost);
@@ -177,7 +178,7 @@
     };
     const row = w => {
       const W = G.weapons[w], x = G.owners[w];
-      return '<li><button type="button" class="pick' + (x && !S.weapons.has(w) ? ' missing' : '') + '" data-pick="' + w + '" aria-pressed="' + (s.w === w) + '">' + G.weaponPic(w, { myth: S.myth, worn: s.w === w }) + '<span class="what"><b>' + esc(G.weaponName(w)) + '</b>'
+      return '<li><button type="button" class="pick' + (x && !S.weapons.has(w) ? ' missing' : '') + '" data-pick="' + w + '" aria-pressed="' + (s.w === w) + '">' + G.weaponPic(w, { myth: at.host.best || S.myth, worn: s.w === w }) + '<span class="what"><b>' + esc(G.weaponName(w)) + '</b>'
         + (x ? '<small>' + esc(x.map(G.listName).join(' / ')) + (many ? ', ' + G.types[G.typeOf(w)].toLowerCase() : '') + '</small>' : '') + (W.s && W.s[0] ? G.state(W.s[0]) : '') + (x && S.weapons.has(w) ? '<small class="have">Owned</small>' : '') + '</span></button></li>';
     };
     const group = (title, items) => items.length ? '<h3>' + title + '</h3><ul class="pick-grid">' + items.map(row).join('') + '</ul>' : '';

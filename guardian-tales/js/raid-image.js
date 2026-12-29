@@ -118,8 +118,9 @@
     const item = (x, y, w, kind, id) => { const q = D[kind][id].q; tile(x, y, w, q ? R.RARITY[q].toLowerCase() : 'plain', R.pic(kind, id), R.itemShare(kind, id), R.STARS[q] || 0); };
     function weapon(x, y, w, id) {
       // Small weapons are drawn a little larger than in the lists: the tiles are small here.
-      const k = G.weaponStats(id, S.myth), share = G.drawnShare(id, k.myth), more = Math.min(1.45, 82 / Math.max(...share));
-      tile(x, y, w, k.myth ? 'myth' : (k.ra || 'plain').toLowerCase(), G.pic('weapon', id + (k.myth ? '_myth' : '')), share.map(n => n * more), k.myth ? 6 : k.ra ? 5 : 0);
+      // In their highest form, as on the board.
+      const k = G.weaponStats(id, true), share = G.drawnShare(id, k.myth), more = Math.min(1.45, 82 / Math.max(...share));
+      tile(x, y, w, k.myth ? 'myth' + (k.ra === 'Legendary' ? ' gold' : '') : (k.ra || 'plain').toLowerCase(), G.pic('weapon', id + (k.myth ? '_myth' : '')), share.map(n => n * more), k.myth ? 6 : k.ra ? 5 : 0);
     }
     function card(x, y, w, c, h) {
       const color = tone(c, h.e), pale = [1, 3, 5].reduce((n, i) => n + parseInt(color.slice(i, i + 2), 16), 0) > 480, ink = pale ? '#1a1f3b' : INK;
@@ -349,5 +350,6 @@
   });
   $('shotClose').addEventListener('click', () => box.close());
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
-  box.addEventListener('close', () => { clearTimeout(wait); run++; });
+  // The browser tells this a moment later. When the window is already open again by then, its new image must not be given up.
+  box.addEventListener('close', () => { if (!box.open) { clearTimeout(wait); run++; } });
 })();
