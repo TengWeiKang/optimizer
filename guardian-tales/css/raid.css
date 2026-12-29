@@ -94,8 +94,7 @@ button.r-item:hover > .gear, .r-big:hover:not(:disabled) > .gear { translate: 0 
 .gear.soft i { width: 38cqw; height: 38cqw; background: #fff; } .sign-only i { width: 54cqw !important; height: 54cqw !important; background: color-mix(in srgb, var(--ray) 55%, #fff) !important; }
 .r-tone { font-weight: 700; color: color-mix(in srgb, var(--ray) 45%, #fff); }
 .r-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 12px 10px; font-size: 14px; line-height: 1.35; } .r-notes small { font-size: 14px; color: var(--muted); } .r-notes .badge { white-space: normal; }
-.r-notes .link { min-height: 32px; text-align: left; } .r-notes .also { color: #f5c04a; } .also { font-weight: 600; }
-.cap .also { margin-top: 2px; white-space: normal; color: #ffd98a; }
+.r-notes .link { min-height: 32px; text-align: left; }
 
 .r-shared h3, .raid .panel h2 { margin: 22px 0 10px; font: 700 19px/1.2 var(--display); } .raid .panel h2 { margin: 0; }
 .r-shared > div { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr; gap: 14px; }

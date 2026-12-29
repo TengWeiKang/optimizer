@@ -33,10 +33,6 @@
       + (some || x.teams.length > 1 ? '<div class="r-acts">' + (some && x.teams.length < R.MOST ? act('copy', 'copy', 'Duplicate') : '') + (some ? act('empty', 'wipe', 'Clear') : '') + (x.teams.length > 1 ? act('delete', 'bin', 'Delete') : '') + '</div>' : '') + '</div>';
   }
 
-  // The same hero in the party shown against another boss of this season.
-  const alsoAt = id => R.season().spots.filter((x, i) => i !== R.state.spot && x.b && R.teamOf(x).slots.some(s => s && s.h === id)).map(R.bossName);
-  const alsoIn = id => { const a = alsoAt(id); return a.length ? '<small class="also">Also against ' + esc(T.and(a, 'and')) + '</small>' : ''; };
-
   // One thing a hero wears: a tile with its name under it, or an empty one to fill.
   function item(o) {
     return '<button type="button" class="r-item' + (o.wide ? ' wide' : '') + (o.pic ? '' : ' todo') + '" data-do="' + o.kind + '" data-place="' + o.i + '"' + (o.menu ? ' aria-haspopup="menu"' : '') + ' aria-label="' + esc(o.word + ' of ' + o.who + ': ' + (o.pic ? o.name + (o.more || '') : 'none yet')) + '">'
@@ -54,7 +50,7 @@
       + item({ kind: 'card', i: i, who: name, word: 'Card stat', icon: 'card', menu: true, name: s.c && R.cardWords(s.c, s.h), pic: s.c && R.cardPic(s.c, h.e), tone: s.c && 'r-tone ' + (s.c === 'el' ? 'ray-' + h.e : 'stat-' + s.c) })
       + (!R.canShield(s.h) ? '' : R.shieldFits(s) ? item({ kind: 'shield', i: i, wide: true, who: name, word: 'Shield', icon: 'shield', name: s.d && D.shield[s.d].n, more: s.d && rated(D.shield, s.d), pic: s.d && R.itemPic('shield', s.d) })
         : '<p class="r-item wide off"><span class="gear none">' + G.icon(G.ICON.shield, 22) + '</span><span>No shield with a ' + type + '</span></p>');
-    const notes = (misfit(s) ? '<span class="badge err">Can\'t equip this ' + type + '</span>' : '') + (w && G.owners[w] && !theirs ? '<small>Weapon made for ' + esc(G.owners[w].map(G.listName).join(' / ')) + '</small>' : '') + alsoIn(s.h)
+    const notes = (misfit(s) ? '<span class="badge err">Can\'t equip this ' + type + '</span>' : '') + (w && G.owners[w] && !theirs ? '<small>Weapon made for ' + esc(G.owners[w].map(G.listName).join(' / ')) + '</small>' : '')
       + (h.w.length && !theirs ? '<button type="button" class="link" data-do="theirs" data-place="' + i + '" aria-label="Use the exclusive weapon of ' + esc(name) + '">Use exclusive weapon</button>' : '');
     return '<li class="slot unit tint-' + h.e + ' ray-' + h.e + (tracking() && !own ? ' missing' : '') + '" data-place="' + i + '" style="--i:' + i + '" draggable="true"><div class="slot-art"><button type="button" class="slot-hero" data-do="hero" data-place="' + i + '" aria-label="' + placeName(i) + ': ' + esc(G.fullName(s.h)) + '. Choose another hero">'
       + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" decoding="async" draggable="false">'
@@ -107,7 +103,7 @@
   }
 
   /* ---------- choosing ---------- */
-  const host = { slots: () => R.team().slots, changed: () => changed(), closed: focus, make: R.blankSlot, note: alsoIn };
+  const host = { slots: () => R.team().slots, changed: () => changed(), closed: focus, make: R.blankSlot };
   function choose(kind, i) {
     const t = R.team(), s = t.slots[i], one = kind !== 'merch', to = one ? s : t, key = { accessory: 'a', shield: 'd', merch: 'merch' }[kind], words = { accessory: ['Accessory', 'No accessory'], shield: ['Shield', 'No shield'], merch: ['Merch', 'No merch'] }[kind];
     T.pick(kind, i, host, {

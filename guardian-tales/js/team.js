@@ -92,8 +92,8 @@
 
   /* ---------- choosing a hero or a weapon ---------- */
   // at.go: opened from an empty place, so it goes on to the next empty one until the party is full
-  // at.host, who opened it: slots() the four places, changed() after a choice, closed(kind, place) once the window is gone, make(hero, weapon) a new
-  // entry for a place, and note(hero) a line of its own for a hero's card
+  // at.host, who opened it: slots() the four places, changed() after a choice, closed(kind, place) once the window is gone, and make(hero, weapon) a new
+  // entry for a place
   let at = null;
   const heroHost = document.createElement('div'), armHost = document.createElement('div'), itemHost = document.createElement('div');
   $('pkFilters').append(heroHost, armHost, itemHost);
@@ -162,7 +162,7 @@
       return '<li class="hero-card card-item cls-' + (h.s === 'U' && h.m ? 'M' : h.s) + (own ? ' owned' : '') + (k >= 0 ? ' chosen' : '') + '"><button type="button" data-pick="' + h.id + '" aria-pressed="' + (k >= 0) + '">'
         + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" loading="lazy" decoding="async"><span class="signs">' + G.element(h) + G.role(h) + '</span>'
         + (k >= 0 ? '<span class="place">' + placeName(k) + '</span>' : link ? '<span class="place chains">' + G.icon(G.ICON.link, 14) + 'Chains</span>' : '')
-        + '<span class="cap">' + G.stars(h) + G.buffMark(h, f.buff) + '<b>' + esc(G.listName(h.id)) + '</b>' + (G.listTitle(h.id) ? '<small>' + esc(G.listTitle(h.id)) + '</small>' : '') + (at.host.note ? at.host.note(h.id) : '') + (own ? '<span class="sr-only">, owned</span>' : '') + '</span></button></li>';
+        + '<span class="cap">' + G.stars(h) + G.buffMark(h, f.buff) + '<b>' + esc(G.listName(h.id)) + '</b>' + (G.listTitle(h.id) ? '<small>' + esc(G.listTitle(h.id)) + '</small>' : '') + (own ? '<span class="sr-only">, owned</span>' : '') + '</span></button></li>';
     }).join('') + veiled.map(Spoiler.heroCard).join('') + '</ul>' : '<p class="nothing">No hero matches. Try a shorter word or clear the filters.</p>';
     Spoiler.freshen($('pkList'));
   }
