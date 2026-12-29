@@ -101,7 +101,7 @@
     // Always three main options with one sub-option, and three engravings with one limit break, so the sheet has no holes.
     const limit = (m && m.M) || g.M, options = g.O || [];
     const sheet = group('wide', 'Main options', options.slice(0, 3)) + group('', 'Sub-option', options.slice(3))
-      + group('limit', 'Max limit break' + (m && !m.M ? ' (standard)' : ''), limit ? [limit] : [], m && m.M && g.M ? [g.M] : []) + group('wide engraving', 'Engraving', g.E || []);
+      + group('limit', 'Max limit break' + (myth && !(m && m.M) ? ' (standard)' : ''), limit ? [limit] : [], m && m.M && g.M ? [g.M] : []) + group('wide engraving', 'Engraving', g.E || []);
     return '<div class="weapon' + (m ? ' up-m' : '') + '">' + out + (sheet ? '<div class="sheet">' + sheet + '</div>' : '') + '</div>';
   }
 

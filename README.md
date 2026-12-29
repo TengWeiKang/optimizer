@@ -29,7 +29,7 @@ All 175 heroes as picture cards. Search by hero, weapon or skill, filter by elem
 - How changes are written in the texts of `data.js`: `{300%>360%}` for a new value, `{+words}` for something added and `{-words}` for something gone.
 
 ### Weapons
-The 162 exclusive weapons with type, DPS and the state their skill causes, on tiles like the game's own: green for Epic, gold for Legendary, and pink with six stars for the 41 myth forms, which are listed next to the standard ones. The stars are green for Epic and gold for Legendary. The same tiles are used for a hero's weapon and in the parties. Ordinary weapons have a plain tile, because their grade isn't known.
+The 162 exclusive weapons with type, DPS and the state their skill causes, on tiles like the game's own: green for Epic, gold for Legendary, and pink with six stars for the 44 myth forms, which are listed next to the standard ones. The myth forms of Alicia's, Klen's and Nelluru's weapons have the standard picture, because the game files have no other. The stars are green for Epic and gold for Legendary. The same tiles are used for a hero's weapon and in the parties. Ordinary weapons have a plain tile, because their grade isn't known.
 
 ### Parties
 Four heroes and their weapons per party, as many parties as you like. The page works out how far their chain skills connect, and while you choose it marks the heroes that make the chain longer. Heroes are only offered weapons they can equip; a saved party with a weapon that doesn't fit is marked, and such a weapon doesn't start a chain.
