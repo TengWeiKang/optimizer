@@ -7,7 +7,7 @@
    The colours come from raid.css and guardian.css, the signs from signs.css.
    ===================================================================== */
 (function () {
-  const G = window.GT, $ = G.$, S = G.S, R = G.raid, D = R.DATA, box = $('shot'), view = $('shotView');
+  const G = window.GT, $ = G.$, R = G.raid, D = R.DATA, box = $('shot'), view = $('shotView');
   const DISK = location.protocol === 'file:';
   const WIDE = 1080, PAD = 28, NIGHT = '#0c0f22', INK = '#ffffff', GOLD = '#f5c04a', DIM = '#b3bcdb';
   const DISPLAY = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif', SANS = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
@@ -152,7 +152,7 @@
       const h = G.heroes.get(s.h), color = look('ray-' + h.e).ray, foot = y + ART + 7;
       inside(() => shape(x, y, CELL, ART, 10), () => {
         g.fillStyle = '#262d50'; g.fillRect(x, y, CELL, ART);
-        cover(G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')), x, y, CELL, ART, .5, .2);
+        cover(G.pic('card', G.artOf(h, 'best')), x, y, CELL, ART, .5, .2);
         g.fillStyle = down(y, ART, [.5, 'rgba(12, 16, 36, 0)'], [.78, 'rgba(12, 16, 36, .72)'], [1, 'rgba(12, 16, 36, .94)']); g.fillRect(x, y, CELL, ART);
         g.fillStyle = color; g.fillRect(x, y + ART - 4, CELL, 4);
         tinted(sign('sign-' + h.e), color, x + 8, y + ART - 31, 19, 19);

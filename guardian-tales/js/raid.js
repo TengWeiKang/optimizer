@@ -21,14 +21,14 @@
     return '<button type="button" class="r-boss' + (x.e ? ' ray-' + x.e : '') + '" data-boss="' + i + '" aria-pressed="' + (i === R.state.spot) + '" aria-label="' + esc(say) + '">'
       + '<span class="r-body" style="--w:' + wide + 'px;aspect-ratio:' + w + '/' + h + '"><img src="' + R.pic('boss', x.b) + '" width="' + w + '" height="' + h + '" alt="" decoding="async"></span>'
       + '<span class="r-plate">' + R.hexa(x.e) + '<span><b>' + esc(b.n) + '</b>' + (x.f ? '<small>Day ' + x.f + ' fever</small>' : '') + '</span></span>'
-      + '<span class="r-team">' + team.map(s => G.face(s.h)).join('') + (n > 1 ? '<b>' + n + ' parties</b>' : '') + '</span></button>';
+      + '<span class="r-team">' + team.map(s => G.face(s.h, 'best')).join('') + (n > 1 ? '<b>' + n + ' parties</b>' : '') + '</span></button>';
   }
 
   /* ---------- the parties against one boss ---------- */
   function teamsHtml(x) {
     const t = R.team(), some = R.used(t), act = (what, icon, word) => '<button type="button" class="btn" data-do="' + what + '">' + G.icon(G.ICON[icon], 18) + word + '</button>';
     return '<div class="r-teams"><div class="r-strip" role="group" aria-label="Parties against ' + esc(R.bossName(x)) + '">' + x.teams.map((y, i) => '<button type="button" class="party-tab" data-team="' + i + '" aria-pressed="' + (i === x.p) + '"><b>' + R.teamName(i) + '</b><span class="mini">'
-      + y.slots.map(s => s ? G.face(s.h) : '<i></i>').join('') + '</span></button>').join('')
+      + y.slots.map(s => s ? G.face(s.h, 'best') : '<i></i>').join('') + '</span></button>').join('')
       + (x.teams.length < R.MOST ? '<button type="button" class="party-tab new" data-team="new">' + G.icon(G.ICON.plus, 18) + 'New party</button>' : '') + '</div>'
       + (some || x.teams.length > 1 ? '<div class="r-acts">' + (some && x.teams.length < R.MOST ? act('copy', 'copy', 'Duplicate') : '') + (some ? act('empty', 'wipe', 'Clear') : '') + (x.teams.length > 1 ? act('delete', 'bin', 'Delete') : '') + '</div>' : '') + '</div>';
   }
@@ -40,7 +40,7 @@
   }
   const rated = (o, id) => o[id].q ? ', ' + R.RARITY[o[id].q] : '';
 
-  // A raid is planned with the best there is, so weapons always stand here in their highest form: with six stars, if they have a myth form.
+  // A raid is planned with the best there is, so heroes and weapons always stand here in their highest form: with six stars, if they have a myth form.
   function slotHtml(s, i) {
     if (!s) return '<li class="slot unit empty" data-place="' + i + '" style="--i:' + i + '"><button type="button" class="slot-add" data-do="hero" data-place="' + i + '"><span class="plus">' + G.icon(G.ICON.plus, 26) + '</span><b>' + (i ? 'Add hero ' + (i + 1) : 'Choose the leader') + '</b>' + (i ? '' : '<small>Their weapon skill starts the chain</small>') + '</button></li>';
     const h = G.heroes.get(s.h), name = G.nameOf(s.h), w = s.w, own = S.heroes.has(s.h), theirs = !!w && h.w.includes(w), lack = tracking() && w && G.owners[w] && !S.weapons.has(w);
@@ -55,7 +55,7 @@
     const notes = (misfit(s) ? '<span class="badge err">Can\'t equip this ' + type + '</span>' : '') + (w && G.owners[w] && !theirs ? '<small>Weapon made for ' + esc(G.owners[w].map(G.listName).join(' / ')) + '</small>' : '')
       + (h.w.length && !theirs ? '<button type="button" class="link" data-do="theirs" data-place="' + i + '" aria-label="Use the exclusive weapon of ' + esc(name) + '">Use exclusive weapon</button>' : '');
     return '<li class="slot unit tint-' + h.e + ' ray-' + h.e + (tracking() && !own ? ' missing' : '') + '" data-place="' + i + '" style="--i:' + i + '" draggable="true"><div class="slot-art"><button type="button" class="slot-hero" data-do="hero" data-place="' + i + '" aria-label="' + placeName(i) + ': ' + esc(G.fullName(s.h)) + '. Choose another hero">'
-      + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" decoding="async" draggable="false">'
+      + '<img src="' + G.pic('card', G.artOf(h, 'best')) + '" width="360" height="480" alt="" decoding="async" draggable="false">'
       + '<span class="signs">' + G.element(h) + G.role(h) + '</span><span class="cap"><b>' + esc(name) + '</b>' + (tracking() && !own ? '<small class="lack">Not owned</small>' : G.titleOf(s.h) ? '<small>' + esc(G.titleOf(s.h)) + '</small>' : '') + '</span></button>'
       + '<span class="place">' + (i ? '' : G.icon(G.ICON.crown, 14)) + placeName(i) + '</span>'
       + '<button type="button" class="icon-btn slot-x" data-do="clear" data-place="' + i + '" aria-label="Remove ' + esc(name) + '" title="Remove">' + G.icon(G.ICON.close, 16) + '</button>'
@@ -85,7 +85,7 @@
     bosses.setAttribute('aria-label', 'Bosses of season ' + s.n);
     put(bosses, s.spots.map((y, i) => y.b ? bossHtml(y, i) : '').join(''));
     put(view, '<div class="r-head"><h2>' + R.hexa(x.e) + '<span><small>' + R.teamName(x.p) + ' against </small>' + esc(R.bossName(x)) + '</span></h2>' + (x.f ? '<span class="r-fever">Day ' + x.f + ' fever</span>' : '') + T.summary(t) + '</div>' + teamsHtml(x)
-      + '<ol class="slots">' + t.slots.map(slotHtml).join('') + '</ol>' + sharedHtml(t) + '<div class="party-more">' + T.chainHtml(t, 'raid', true) + T.bonusHtml(t, 'raid') + '</div>');
+      + '<ol class="slots">' + t.slots.map(slotHtml).join('') + '</ol>' + sharedHtml(t) + '<div class="party-more">' + T.chainHtml(t, 'raid', true) + T.bonusHtml(t, 'raid', true) + '</div>');
   }
   function changed(text, before) {
     R.save();

@@ -31,7 +31,7 @@
   }
 
   // id: a word for the ids of the headings
-  // best: with the weapon in its highest form, whatever the switch for myth forms says.
+  // best: with the heroes and the weapon in their highest form, whatever the switch for myth forms says.
   function chainHtml(p, id, best) {
     const r = check(p), here = p.slots.filter(Boolean).map(s => s.h), lead = p.slots[0];
     // Two different heroes can have the same name: those get their title as well.
@@ -54,7 +54,7 @@
     const node = (pic, small, big, to) => '<li>' + pic + '<span class="who"><small>' + small + '</small><b>' + big + '</b></span><span class="to">' + G.state(to) + '</span></li>';
     const ifs = r.run.filter(x => x.unsure).map(x => x.unsure === 'from' ? call(x.id) + "'s chain skill starts from " + G.STATE[x.from] : call(x.id) + ' is ascended');
     return panel(badge, '<ol class="chain">' + node(G.weaponPic(lead.w, { myth: best || S.myth }), call(lead.h) + "'s weapon skill", esc(skill[1] || 'Weapon skill'), r.start)
-      + r.run.map(x => node(G.face(x.id), call(x.id), esc(x.name || 'Chain skill'), x.to)).join('') + '</ol>'
+      + r.run.map(x => node(G.face(x.id, best && 'best'), call(x.id), esc(x.name || 'Chain skill'), x.to)).join('') + '</ol>'
       + (ifs.length ? '<p class="small-note">This holds if ' + and(ifs, 'and') + '.</p>' : '')
       + (r.left.length ? '<p class="small-note">Left out: ' + r.left.map(x => call(x.id) + ' (starts from ' + x.needs.map(s => G.STATE[s]).join(' or ') + ')').join(', ') + '.</p>' : '') + without);
   }
@@ -66,11 +66,11 @@
     const added = to.startsWith(from) && to.slice(from.length).match(/^\{\+[\s/]*([^{}]*)\}$/);
     return '<p class="up-' + form + '">' + G.texts.via(form, form === 'a' ? 'Ascent' : 'Myth') + ' ' + (added ? G.texts.mark('', added[1]) : G.texts.line(to)) + '</p>';
   }
-  function bonusHtml(p, id) {
+  function bonusHtml(p, id, best) {
     const rows = p.slots.filter(Boolean).map(s => {
       const h = G.heroes.get(s.h), k = h.k[Math.max(0, h.w.indexOf(s.w))] || h.k[0] || {}, my = k.my && k.my.B, as = k.as && k.as.B;
       if (!k.B && !my && !as) return '';
-      return '<li>' + G.face(s.h) + '<div><b>' + esc(k.B || 'Not known') + '</b><small>' + esc(G.nameOf(s.h)) + '</small>' + inForm(k.B, as, 'a') + inForm(k.B, my, 'm') + '</div></li>';
+      return '<li>' + G.face(s.h, best && 'best') + '<div><b>' + esc(k.B || 'Not known') + '</b><small>' + esc(G.nameOf(s.h)) + '</small>' + inForm(k.B, as, 'a') + inForm(k.B, my, 'm') + '</div></li>';
     }).join('');
     return rows ? '<section class="panel" aria-labelledby="' + id + 'Buffs"><div class="panel-head"><h2 id="' + id + 'Buffs">Party buffs</h2></div><ul class="bonus">' + rows + '</ul></section>' : '';
   }
@@ -94,7 +94,7 @@
   /* ---------- choosing a hero or a weapon ---------- */
   // at.go: opened from an empty place, so it goes on to the next empty one until the party is full
   // at.host, who opened it: slots() the four places, changed() after a choice, closed(kind, place) once the window is gone, make(hero, weapon) a new
-  // entry for a place, and best: true to show every weapon in its highest form
+  // entry for a place, and best: true to show every hero and weapon in the highest form
   let at = null;
   const heroHost = document.createElement('div'), armHost = document.createElement('div'), itemHost = document.createElement('div');
   $('pkFilters').append(heroHost, armHost, itemHost);
@@ -149,7 +149,7 @@
     $('pkNote').hidden = true;
     $('pkTitle').textContent = i ? 'Choose hero ' + (i + 1) : 'Choose the leader';
     $('pkTray').hidden = false;
-    $('pkTray').innerHTML = four.map((s, k) => '<button type="button" data-tray="' + k + '" aria-pressed="' + (k === i) + '" aria-label="' + placeName(k) + ': ' + (s ? esc(G.fullName(s.h)) : 'empty') + '">' + (s ? G.face(s.h) : '<i>' + (k + 1) + '</i>') + '<span>' + (s ? esc(G.nameOf(s.h)) : placeName(k)) + '</span></button>').join('');
+    $('pkTray').innerHTML = four.map((s, k) => '<button type="button" data-tray="' + k + '" aria-pressed="' + (k === i) + '" aria-label="' + placeName(k) + ': ' + (s ? esc(G.fullName(s.h)) : 'empty') + '">' + (s ? G.face(s.h, at.host.best && 'best') : '<i>' + (k + 1) + '</i>') + '<span>' + (s ? esc(G.nameOf(s.h)) : placeName(k)) + '</span></button>').join('');
 
     const f = heroPick.state, base = i ? reach(null) : 0, longer = id => i > 0 && !four.some(s => s && s.h === id) && reach(id) > base;
     const HAS = { yes: h => S.heroes.has(h.id), no: h => !S.heroes.has(h.id) };
@@ -161,7 +161,7 @@
     $('pkList').innerHTML = ids.length ? '<ul class="hero-grid small">' + ids.map(h => {
       const k = four.findIndex(s => s && s.h === h.id), own = S.heroes.has(h.id), link = longer(h.id);
       return '<li class="hero-card card-item cls-' + (h.s === 'U' && h.m ? 'M' : h.s) + (own ? ' owned' : '') + (k >= 0 ? ' chosen' : '') + '"><button type="button" data-pick="' + h.id + '" aria-pressed="' + (k >= 0) + '">'
-        + '<img src="' + G.pic('card', G.artOf(h, S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" loading="lazy" decoding="async"><span class="signs">' + G.element(h) + G.role(h) + '</span>'
+        + '<img src="' + G.pic('card', G.artOf(h, at.host.best ? 'best' : S.myth && h.m ? 'm' : '')) + '" width="360" height="480" alt="" loading="lazy" decoding="async"><span class="signs">' + G.element(h) + G.role(h) + '</span>'
         + (k >= 0 ? '<span class="place">' + placeName(k) + '</span>' : link ? '<span class="place chains">' + G.icon(G.ICON.link, 14) + 'Chains</span>' : '')
         + '<span class="cap">' + G.stars(h) + G.buffMark(h, f.buff) + '<b>' + esc(G.listName(h.id)) + '</b>' + (G.listTitle(h.id) ? '<small>' + esc(G.listTitle(h.id)) + '</small>' : '') + (own ? '<span class="sr-only">, owned</span>' : '') + '</span></button></li>';
     }).join('') + veiled.map(Spoiler.heroCard).join('') + '</ul>' : '<p class="nothing">No hero matches. Try a shorter word or clear the filters.</p>';

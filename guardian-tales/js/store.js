@@ -132,8 +132,8 @@ window.GT = (function () {
   const finds = (id, q) => q.toLowerCase().split(/\s+/).every(t => words.get(id).includes(t));
 
   /* ---------- pictures ---------- */
-  // form: "" standard, "m" myth, "a" ascent. A form without a picture of its own shows the standard one.
-  const artOf = (h, form) => { const s = heroes.get(as(h.id)); return form && typeof s[form] === 'string' ? s[form] : s.id; };
+  // form: "" standard, "m" myth, "a" ascent, "best" the highest one there is. A form without a picture of its own shows the standard one.
+  const artOf = (h, form) => { const s = heroes.get(as(h.id)), f = form === 'best' ? (s.m ? 'm' : 'a') : form; return f && typeof s[f] === 'string' ? s[f] : s.id; };
   const pic = (kind, name) => 'images/' + kind + '/' + name + '.webp';
   const face = (id, form) => '<img class="face" src="' + pic('face', artOf(heroes.get(id), form)) + '" width="100" height="100" alt="" loading="lazy" decoding="async">';
   // The numbers of a weapon in one form: grade, level, DPS and so on. The myth form has only what differs.
